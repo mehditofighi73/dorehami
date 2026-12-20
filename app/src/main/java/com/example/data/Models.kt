@@ -20,6 +20,7 @@ enum class GameId(
     val ruleLines: List<String>,
     val accentHex: Long,
     val isAppendix: Boolean = false,
+    val durationMinutes: Int = 8,
 ) {
     UNINVITED_GUEST(
         title = "مهمون ناخونده",
@@ -93,6 +94,32 @@ enum class GameId(
         ),
         accentHex = 0xFFF97316,
     ),
+    MEMORY_MATCH(
+        title = "چالش حافظه",
+        subtitle = "کارت‌های جفت رو پیدا کن!",
+        emoji = "🧠",
+        minPlayers = 2,
+        ruleLines = listOf(
+            "نوبتی دو کارت را برگردانید و جای تصویرها را به خاطر بسپارید.",
+            "اگر دو کارت یکسان باشند، جفت را نگه دارید و یک امتیاز بگیرید.",
+            "وقتی همهٔ جفت‌ها پیدا شدند، بازیکنی که جفت‌های بیشتری دارد برنده است.",
+        ),
+        accentHex = 0xFF38BDF8,
+        durationMinutes = 5,
+    ),
+    SOUND_GUESS(
+        title = "حدس الگوی بوق",
+        subtitle = "گوش کن و الگو رو پیدا کن!",
+        emoji = "🔊",
+        minPlayers = 2,
+        ruleLines = listOf(
+            "هر بازیکن نوبتی دکمهٔ پخش را می‌زند و به الگوی بوق‌های ساخته‌شده گوش می‌کند.",
+            "از میان گزینه‌ها، الگوی شنیده‌شده را انتخاب کنید.",
+            "هر پاسخ درست یک امتیاز دارد؛ پس از نوبت همه، امتیازها را مقایسه کنید.",
+        ),
+        accentHex = 0xFF14B8A6,
+        durationMinutes = 4,
+    ),
     HAFEZ_FAL(
         title = "فال حافظ",
         subtitle = "ضمیمه‌ی شب‌نشینی",
@@ -136,7 +163,23 @@ data class AppSettings(
     val themeMode: AppThemeMode = AppThemeMode.GHAHVEKHANEH,
     val soundEnabled: Boolean = true,
     val vibrationEnabled: Boolean = true,
+    val animationsEnabled: Boolean = true,
+    val textScale: Float = 1f,
 )
+
+data class GameContentPack<T>(
+    val id: String,
+    val title: String,
+    val version: Int,
+    val items: List<T>,
+) {
+    init {
+        require(id.isNotBlank())
+        require(title.isNotBlank())
+        require(version > 0)
+        require(items.isNotEmpty())
+    }
+}
 
 /**
  * Helper to deal items randomly without repeating until the full deck is exhausted.

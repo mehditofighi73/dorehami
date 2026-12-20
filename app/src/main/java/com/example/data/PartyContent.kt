@@ -1,0 +1,77 @@
+package com.example.data
+
+data class PartyProfile(
+    val playerCount: Int,
+    val ageGroup: AgeGroup,
+    val familiarity: Familiarity,
+    val availableMinutes: Int,
+)
+
+enum class AgeGroup { FAMILY, TEENS, ADULTS }
+enum class Familiarity { NEW_GROUP, FRIENDS, CLOSE_FAMILY }
+
+data class SoundPattern(
+    val id: String,
+    val title: String,
+    val beepCount: Int,
+    val longBeep: Boolean = false,
+) {
+    init {
+        require(id.isNotBlank())
+        require(title.isNotBlank())
+        require(beepCount in 1..4)
+        require(!longBeep || beepCount == 1)
+    }
+}
+
+object PartyContent {
+    val memoryCards = GameContentPack(
+        id = "memory-classic",
+        title = "نشانه‌های دورهمی",
+        version = 1,
+        items = listOf("🫖", "🍉", "🌹", "🧿", "🐟", "🥖", "🎭", "🍋"),
+    )
+
+    val soundPatterns = GameContentPack(
+        id = "synthetic-beeps",
+        title = "الگوهای بوق ساخته‌شده",
+        version = 1,
+        items = listOf(
+            SoundPattern("single", "تک‌بوق", beepCount = 1),
+            SoundPattern("double", "دوبوق", beepCount = 2),
+            SoundPattern("triple", "سه‌بوق", beepCount = 3),
+            SoundPattern("long", "بوق کشیده", beepCount = 1, longBeep = true),
+        ),
+    )
+
+    fun dailyChallengeIndex(dateKey: Int, itemCount: Int): Int {
+        require(itemCount > 0)
+        return Math.floorMod(dateKey, itemCount)
+    }
+
+    fun createPartyPlan(profile: PartyProfile): List<GameId> {
+        if (profile.playerCount < 2 || profile.availableMinutes <= 0) return emptyList()
+
+        val candidates = GameId.entries
+            .filter { !it.isAppendix && it.minPlayers <= profile.playerCount }
+            .filterNot { profile.ageGroup == AgeGroup.FAMILY && it == GameId.TAAROF_BATTLE }
+            .shuffled()
+            .sortedBy { game ->
+                when (profile.familiarity) {
+                    Familiarity.NEW_GROUP -> if (game == GameId.ESM_FAMIL) 0 else 1
+                    Familiarity.FRIENDS -> if (game == GameId.PANTOMIME) 0 else 1
+                    Familiarity.CLOSE_FAMILY -> if (game == GameId.NAQQALI) 0 else 1
+                }
+            }
+
+        val plan = mutableListOf<GameId>()
+        var minutes = 0
+        candidates.forEach { game ->
+            if (plan.size < 5 && minutes + game.durationMinutes <= profile.availableMinutes) {
+                plan += game
+                minutes += game.durationMinutes
+            }
+        }
+        return plan
+    }
+}

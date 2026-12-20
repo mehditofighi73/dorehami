@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import com.example.data.SoundPattern
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -200,6 +201,26 @@ class SoundEngine(context: Context) {
                 }
             }
             out[i] = (sum.coerceIn(-1.0, 1.0) * Short.MAX_VALUE * 0.8).toInt().toShort()
+        }
+        playSamples(out, sr)
+    }
+
+    fun playQuizPattern(pattern: SoundPattern) {
+        val sr = 22050
+        val beepDuration = if (pattern.longBeep) 0.62 else 0.16
+        val gapDuration = 0.14
+        val totalDuration = pattern.beepCount * beepDuration + (pattern.beepCount - 1) * gapDuration
+        val out = ShortArray((sr * totalDuration).toInt())
+        val beepSamples = (sr * beepDuration).toInt()
+        val gapSamples = (sr * gapDuration).toInt()
+        repeat(pattern.beepCount) { beep ->
+            val start = beep * (beepSamples + gapSamples)
+            for (i in 0 until beepSamples) {
+                val t = i.toDouble() / sr
+                val envelope = minOf(1.0, i / (sr * 0.012), (beepSamples - i) / (sr * 0.02))
+                val sample = sin(2 * PI * 760.0 * t) * envelope * 0.52
+                out[start + i] = (sample * Short.MAX_VALUE).toInt().toShort()
+            }
         }
         playSamples(out, sr)
     }

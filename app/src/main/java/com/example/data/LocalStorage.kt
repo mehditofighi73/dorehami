@@ -11,6 +11,8 @@ private const val KEY_PLAYERS = "players_json"
 private const val KEY_THEME = "theme_mode"
 private const val KEY_SOUND = "sound_enabled"
 private const val KEY_VIBRATION = "vibration_enabled"
+private const val KEY_ANIMATIONS = "animations_enabled"
+private const val KEY_TEXT_SCALE = "text_scale"
 
 class LocalStorage(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -56,6 +58,8 @@ class LocalStorage(context: Context) {
             themeMode = theme,
             soundEnabled = prefs.getBoolean(KEY_SOUND, true),
             vibrationEnabled = prefs.getBoolean(KEY_VIBRATION, true),
+            animationsEnabled = prefs.getBoolean(KEY_ANIMATIONS, true),
+            textScale = prefs.getFloat(KEY_TEXT_SCALE, 1f).coerceIn(0.9f, 1.25f),
         )
     }
 
@@ -64,6 +68,8 @@ class LocalStorage(context: Context) {
             .putString(KEY_THEME, settings.themeMode.name)
             .putBoolean(KEY_SOUND, settings.soundEnabled)
             .putBoolean(KEY_VIBRATION, settings.vibrationEnabled)
+            .putBoolean(KEY_ANIMATIONS, settings.animationsEnabled)
+            .putFloat(KEY_TEXT_SCALE, settings.textScale.coerceIn(0.9f, 1.25f))
             .apply()
     }
 
