@@ -17,3 +17,9 @@ local.properties
 .env
 debug.keystore
 .android-preview/
+
+# Generated locally or restored by CI; never commit Firebase or signing configuration
+app/google-services.json
+app/my-upload-key.jks
+*.jks
+*.keystore
