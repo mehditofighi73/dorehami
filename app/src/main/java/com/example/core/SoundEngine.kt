@@ -10,8 +10,12 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import com.example.data.SoundPattern
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.exp
@@ -25,6 +29,12 @@ import kotlin.random.Random
 class SoundEngine(context: Context) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val playbackMutex = Mutex()
+    private val playbackLock = Any()
+
+    @Volatile
+    private var released = false
+    private var playbackJob: Job? = null
 
     @Volatile
     var soundEnabled: Boolean = true
@@ -43,41 +53,59 @@ class SoundEngine(context: Context) {
     }
 
     private fun playSamples(samples: ShortArray, sampleRate: Int = 22050) {
-        if (!soundEnabled) return
-        scope.launch {
-            var track: AudioTrack? = null
-            try {
-                val bufferBytes = samples.size * 2
-                track = AudioTrack.Builder()
-                    .setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_GAME)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        if (!soundEnabled || released) return
+        synchronized(playbackLock) {
+            if (released) return
+            // A new effect replaces the previous one; the mutex ensures the old
+            // AudioTrack is released before another track is created.
+            playbackJob?.cancel()
+            playbackJob = scope.launch {
+                playbackMutex.withLock {
+                    if (!soundEnabled || released) return@withLock
+                    var track: AudioTrack? = null
+                    try {
+                        val bufferBytes = samples.size * 2
+                        track = AudioTrack.Builder()
+                            .setAudioAttributes(
+                                AudioAttributes.Builder()
+                                    .setUsage(AudioAttributes.USAGE_GAME)
+                                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                    .build()
+                            )
+                            .setAudioFormat(
+                                AudioFormat.Builder()
+                                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                                    .setSampleRate(sampleRate)
+                                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                                    .build()
+                            )
+                            .setTransferMode(AudioTrack.MODE_STATIC)
+                            .setBufferSizeInBytes(bufferBytes)
                             .build()
-                    )
-                    .setAudioFormat(
-                        AudioFormat.Builder()
-                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                            .setSampleRate(sampleRate)
-                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                            .build()
-                    )
-                    .setTransferMode(AudioTrack.MODE_STATIC)
-                    .setBufferSizeInBytes(bufferBytes)
-                    .build()
-                track.write(samples, 0, samples.size)
-                track.play()
-                val durationMs = (samples.size * 1000L) / sampleRate + 80L
-                kotlinx.coroutines.delay(durationMs)
-            } catch (_: Exception) {
-                // Gracefully ignore audio errors on headless/muted devices
-            } finally {
-                try {
-                    track?.stop()
-                    track?.release()
-                } catch (_: Exception) {
+                        if (track.state != AudioTrack.STATE_INITIALIZED) return@withLock
+                        track.write(samples, 0, samples.size)
+                        track.play()
+                        val durationMs = (samples.size * 1000L) / sampleRate + 80L
+                        kotlinx.coroutines.delay(durationMs)
+                    } catch (_: Exception) {
+                        // Audio is best-effort on muted or headless devices.
+                    } finally {
+                        runCatching { track?.stop() }
+                        runCatching { track?.release() }
+                    }
                 }
             }
+        }
+    }
+
+    /** Stop active playback and release all audio resources when the owner is cleared. */
+    fun release() {
+        synchronized(playbackLock) {
+            if (released) return
+            released = true
+            playbackJob?.cancel()
+            playbackJob = null
+            scope.cancel()
         }
     }
 
