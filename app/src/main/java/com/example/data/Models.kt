@@ -188,6 +188,10 @@ class DeckManager<T>(initialItems: List<T>) {
     private val masterItems = initialItems.toMutableList()
     private val remaining = initialItems.shuffled().toMutableList()
 
+    init {
+        require(initialItems.isNotEmpty()) { "A deck must contain at least one item." }
+    }
+
     fun draw(): T {
         if (remaining.isEmpty()) {
             remaining.addAll(masterItems.shuffled())
@@ -195,12 +199,17 @@ class DeckManager<T>(initialItems: List<T>) {
         return remaining.removeAt(0)
     }
 
+    /**
+     * Draws only from the current cycle. If fewer cards remain than requested,
+     * the returned batch is smaller rather than mixing a new cycle into this turn.
+     */
     fun drawMultiple(count: Int): List<T> {
-        val result = mutableListOf<T>()
-        repeat(count.coerceAtMost(masterItems.size.coerceAtLeast(1))) {
-            result.add(draw())
+        if (count <= 0) return emptyList()
+        if (remaining.isEmpty()) {
+            remaining.addAll(masterItems.shuffled())
         }
-        return result
+        val drawCount = minOf(count, remaining.size)
+        return List(drawCount) { remaining.removeAt(0) }
     }
 
     fun addFreshCard(item: T, toFront: Boolean = true) {
