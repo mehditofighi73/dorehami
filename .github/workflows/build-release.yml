@@ -40,6 +40,10 @@ jobs:
           ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+      - name: Create CI debug signing keystore
+        working-directory: project
+        run: |
+          keytool -genkeypair -v -storetype JKS -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
       - name: Run tests and build APK
         working-directory: project
         run: |
