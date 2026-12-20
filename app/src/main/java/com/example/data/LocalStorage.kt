@@ -92,7 +92,7 @@ class LocalStorage(context: Context) {
 
     fun saveGeneratedProverbs(cards: List<String>) {
         val arr = JSONArray()
-        cards.map(String::trim).filter(String::isNotBlank).distinct().takeLast(100)
+        cards.map { it.trim() }.filter(String::isNotBlank).distinct().takeLast(100)
             .forEach { arr.put(it) }
         prefs.edit().putString(KEY_GEMINI_PROVERBS, arr.toString()).apply()
     }
