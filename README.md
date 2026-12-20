@@ -39,6 +39,6 @@ Workflow موجود در GitHub Actions پس از اجرای دستی یا push 
 
 - نام نمایشی برنامه: پاتوق
 - Application ID: `com.aistudio.patoogh.kzxqmp`
-- Version name: `1.1.0`
-- Version code: `2`
+- Version name: `1.1.1`
+- Version code: `3`
 - پلتفرم: Android
