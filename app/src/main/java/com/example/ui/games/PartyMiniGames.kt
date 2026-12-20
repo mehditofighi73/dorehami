@@ -222,6 +222,7 @@ fun SoundGuessGame(
     var roundScores by remember { mutableStateOf(players.associate { it.id to 0 }) }
     var answered by remember { mutableStateOf(false) }
     var lastAnswerWasCorrect by remember { mutableStateOf(false) }
+    var hasPlayed by remember { mutableStateOf(false) }
     val complete = round > players.size
 
     fun nextRound() {
@@ -230,6 +231,19 @@ fun SoundGuessGame(
         target = PartyContent.soundPatterns.items.random()
         options = PartyContent.soundPatterns.items.shuffled()
         answered = false
+        hasPlayed = false
+    }
+
+    LaunchedEffect(round, soundEnabled, target.id) {
+        hasPlayed = false
+        if (soundEnabled && !complete) {
+            delay(250L)
+            sound.playQuizPattern(target)
+            val beepDurationMs = if (target.longBeep) 620L else 160L
+            val playbackDurationMs = target.beepCount * beepDurationMs + (target.beepCount - 1) * 140L
+            delay(playbackDurationMs)
+            hasPlayed = true
+        }
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -271,7 +285,10 @@ fun SoundGuessGame(
                     }
                 } else {
                     Button(
-                        onClick = { sound.playQuizPattern(target) },
+                        onClick = {
+                            sound.playQuizPattern(target)
+                            hasPlayed = true
+                        },
                         modifier = Modifier.fillMaxWidth().height(64.dp).testTag("play_sound_pattern"),
                     ) {
                         Text("▶  پخش دوبارهٔ صدا", fontWeight = FontWeight.Bold)
@@ -291,7 +308,7 @@ fun SoundGuessGame(
                                     if (lastAnswerWasCorrect) sound.playWin() else sound.playBuzz()
                                 }
                             },
-                            enabled = !answered,
+                            enabled = hasPlayed && !answered,
                             modifier = Modifier.fillMaxWidth().height(50.dp),
                         ) {
                             Text(option.title)
@@ -326,6 +343,7 @@ fun SoundGuessGame(
                         target = PartyContent.soundPatterns.items.random()
                         options = PartyContent.soundPatterns.items.shuffled()
                         answered = false
+                        hasPlayed = false
                         roundScores = players.associate { it.id to 0 }
                     },
                     modifier = Modifier.fillMaxWidth(),

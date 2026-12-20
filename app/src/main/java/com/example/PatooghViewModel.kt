@@ -67,9 +67,9 @@ class PatooghViewModel(application: Application) : AndroidViewModel(application)
     private val gemini = GeminiCardGenerator()
 
     // Session-scoped no-repeat decks
-    val locationsDeck = DeckManager(LocationsBank.items)
-    val taarofDeck = DeckManager(TaarofBank.items)
-    val proverbsDeck = DeckManager(ProverbsBank.items)
+    val locationsDeck = DeckManager(LocationsBank.items + storage.loadGeneratedLocations())
+    val taarofDeck = DeckManager(TaarofBank.items + storage.loadGeneratedTaarofCards())
+    val proverbsDeck = DeckManager(ProverbsBank.items + storage.loadGeneratedProverbs())
     val naqqaliWordsDeck = DeckManager(NaqqaliBank.words)
     val naqqaliOpeningsDeck = DeckManager(NaqqaliBank.openingLines)
     val hafezDeck = DeckManager(HafezBank.items)
@@ -273,6 +273,7 @@ class PatooghViewModel(application: Application) : AndroidViewModel(application)
                                 TaarofScenario(res.data.title, res.data.scenario, res.data.opener),
                                 toFront = true
                             )
+                            storage.saveGeneratedTaarofCards(taarofDeck.allItems().filterNot { it in TaarofBank.items })
                             sound.playWin()
                             _uiState.update {
                                 it.copy(
@@ -290,6 +291,7 @@ class PatooghViewModel(application: Application) : AndroidViewModel(application)
                     when (val res = gemini.generateProverb(proverbsDeck.allItems())) {
                         is AiCardResult.Success -> {
                             proverbsDeck.addFreshCard(res.data, toFront = true)
+                            storage.saveGeneratedProverbs(proverbsDeck.allItems().filterNot { it in ProverbsBank.items })
                             sound.playWin()
                             _uiState.update {
                                 it.copy(
@@ -310,6 +312,7 @@ class PatooghViewModel(application: Application) : AndroidViewModel(application)
                                 LocationItem(res.data.name, res.data.hints),
                                 toFront = true
                             )
+                            storage.saveGeneratedLocations(locationsDeck.allItems().filterNot { it in LocationsBank.items })
                             sound.playWin()
                             _uiState.update {
                                 it.copy(
@@ -331,6 +334,7 @@ class PatooghViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun getAllPenalties(): List<PenaltyItem> = PenaltiesBank.items
+    fun drawPenaltyWheelBatch(): List<PenaltyItem> = penaltiesDeck.drawMultiple(12)
     fun getRandomLocation(): LocationItem = locationsDeck.draw()
     fun getRandomTaarof(): TaarofScenario = taarofDeck.draw()
     fun getRandomProverb(): String = proverbsDeck.draw()
@@ -338,4 +342,8 @@ class PatooghViewModel(application: Application) : AndroidViewModel(application)
     fun getNaqqaliOpening(): String = naqqaliOpeningsDeck.draw()
     fun getRandomHafez(): HafezCouplet = hafezDeck.draw()
     fun getRandomLetter(): String = lettersDeck.draw()
+    override fun onCleared() {
+        sound.release()
+        super.onCleared()
+    }
 }

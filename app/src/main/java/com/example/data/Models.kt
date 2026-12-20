@@ -12,6 +12,18 @@ data class Player(
     val score: Int = 0,
 )
 
+/** Splits a team-level reward across its members without losing or creating points. */
+fun distributeTeamPoints(team: List<Player>, totalPoints: Int): Map<String, Int> {
+    val members = team.distinctBy { it.id }
+    if (members.isEmpty() || totalPoints <= 0) return emptyMap()
+    val basePoints = totalPoints / members.size
+    val remainder = totalPoints % members.size
+    return members.mapIndexedNotNull { index, player ->
+        val points = basePoints + if (index < remainder) 1 else 0
+        if (points > 0) player.id to points else null
+    }.toMap()
+}
+
 enum class GameId(
     val title: String,
     val subtitle: String,
@@ -185,8 +197,12 @@ data class GameContentPack<T>(
  * Helper to deal items randomly without repeating until the full deck is exhausted.
  */
 class DeckManager<T>(initialItems: List<T>) {
-    private val masterItems = initialItems.toMutableList()
-    private val remaining = initialItems.shuffled().toMutableList()
+    private val masterItems = initialItems.distinct().toMutableList()
+    private val remaining = masterItems.shuffled().toMutableList()
+
+    init {
+        require(initialItems.isNotEmpty()) { "A deck must contain at least one item." }
+    }
 
     fun draw(): T {
         if (remaining.isEmpty()) {
@@ -195,15 +211,27 @@ class DeckManager<T>(initialItems: List<T>) {
         return remaining.removeAt(0)
     }
 
+    /**
+     * Draws a unique batch. If the current cycle runs out mid-batch, a new cycle
+     * is shuffled without cards already selected for this same turn.
+     */
     fun drawMultiple(count: Int): List<T> {
+        if (count <= 0) return emptyList()
+        val drawCount = minOf(count, masterItems.size)
         val result = mutableListOf<T>()
-        repeat(count.coerceAtMost(masterItems.size.coerceAtLeast(1))) {
-            result.add(draw())
+        while (result.size < drawCount) {
+            if (remaining.isEmpty()) {
+                // Exclude cards already drawn in this batch when crossing a deck boundary.
+                remaining.addAll(masterItems.filterNot { it in result }.shuffled())
+            }
+            val next = remaining.removeAt(0)
+            if (next !in result) result.add(next)
         }
         return result
     }
 
     fun addFreshCard(item: T, toFront: Boolean = true) {
+        if (item in masterItems) return
         masterItems.add(item)
         if (toFront) remaining.add(0, item) else remaining.add(item)
     }

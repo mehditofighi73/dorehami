@@ -138,7 +138,7 @@ private fun PatooghApp(vm: PatooghViewModel) {
                         is AppScreen.PenaltyWheel -> PenaltyWheelScreen(
                             players = state.players,
                             suggestedLoserId = screen.suggestedLoserId,
-                            penalties = vm.getAllPenalties(),
+                            onDrawPenalties = vm::drawPenaltyWheelBatch,
                             sound = vm.sound,
                             themeMode = state.settings.themeMode,
                             soundEnabled = state.settings.soundEnabled,
@@ -206,12 +206,14 @@ private fun PatooghApp(vm: PatooghViewModel) {
                             )
 
                             GameId.MOSHAREH -> MosharehGame(
+                                players = state.players,
                                 sound = vm.sound,
                                 themeMode = state.settings.themeMode,
                                 soundEnabled = state.settings.soundEnabled,
                                 onBack = vm::navigateBack,
                                 onToggleTheme = vm::toggleTheme,
                                 onToggleSound = vm::toggleSound,
+                                onAddScores = vm::addScores,
                             )
 
                             GameId.ESM_FAMIL -> EsmFamilGame(
@@ -227,6 +229,7 @@ private fun PatooghApp(vm: PatooghViewModel) {
                             )
 
                             GameId.PANTOMIME -> PantomimeGame(
+                                players = state.players,
                                 drawProverb = vm::getRandomProverb,
                                 geminiStatus = state.geminiStatus,
                                 onGenerateFreshCard = { vm.generateFreshCardFor(GameId.PANTOMIME) },
@@ -236,6 +239,7 @@ private fun PatooghApp(vm: PatooghViewModel) {
                                 onBack = vm::navigateBack,
                                 onToggleTheme = vm::toggleTheme,
                                 onToggleSound = vm::toggleSound,
+                                onAddScores = vm::addScores,
                             )
 
                             GameId.NAQQALI -> NaqqaliGame(

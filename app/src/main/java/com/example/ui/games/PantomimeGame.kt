@@ -47,6 +47,8 @@ import com.example.GeminiStatus
 import com.example.core.SoundEngine
 import com.example.core.toFa
 import com.example.data.GameId
+import com.example.data.Player
+import com.example.data.distributeTeamPoints
 import com.example.ui.components.HoldToRevealCard
 import com.example.ui.components.PatooghTopBar
 import com.example.ui.components.TimerPill
@@ -58,6 +60,7 @@ private enum class PantoPhase { READY, PLAYING, TURN_END }
 
 @Composable
 fun PantomimeGame(
+    players: List<Player>,
     drawProverb: () -> String,
     geminiStatus: GeminiStatus,
     onGenerateFreshCard: () -> Unit,
@@ -67,10 +70,13 @@ fun PantomimeGame(
     onBack: () -> Unit,
     onToggleTheme: () -> Unit,
     onToggleSound: () -> Unit,
+    onAddScores: (Map<String, Int>) -> Unit,
 ) {
     BackHandler { onBack() }
     val palette = PatooghColors.current
     val accent = GameId.PANTOMIME.accentColor
+    val team1Players = players.filterIndexed { index, _ -> index % 2 == 0 }
+    val team2Players = players.filterIndexed { index, _ -> index % 2 == 1 }
 
     var team1Score by remember { mutableIntStateOf(0) }
     var team2Score by remember { mutableIntStateOf(0) }
@@ -149,6 +155,12 @@ fun PantomimeGame(
                     }
                 }
             }
+            Text(
+                text = "فیروزه: ${team1Players.joinToString("، ") { it.name }}  •  زعفران: ${team2Players.joinToString("، ") { it.name }}",
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textSecondary,
+                textAlign = TextAlign.Center,
+            )
 
             when (phase) {
                 PantoPhase.READY -> {
@@ -236,7 +248,13 @@ fun PantomimeGame(
                     Button(
                         onClick = {
                             sound.playApplause()
-                            if (activeTeam == 1) team1Score += 10 else team2Score += 10
+                            if (activeTeam == 1) {
+                                team1Score += 10
+                                onAddScores(distributeTeamPoints(team1Players, 10))
+                            } else {
+                                team2Score += 10
+                                onAddScores(distributeTeamPoints(team2Players, 10))
+                            }
                             lastResult = "ای‌ول! «$currentPhrase» درست حدس زده شد! (+۱۰ امتیاز)"
                             phase = PantoPhase.TURN_END
                         },

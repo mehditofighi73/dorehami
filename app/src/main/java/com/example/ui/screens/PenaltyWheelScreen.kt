@@ -42,6 +42,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -63,14 +64,15 @@ import com.example.ui.components.NaqqalBanner
 import com.example.ui.components.PatooghTopBar
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.PatooghColors
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
-import kotlin.random.Random
 
 @Composable
 fun PenaltyWheelScreen(
     players: List<Player>,
     suggestedLoserId: String?,
-    penalties: List<PenaltyItem>,
+    onDrawPenalties: () -> List<PenaltyItem>,
     sound: SoundEngine,
     themeMode: AppThemeMode,
     soundEnabled: Boolean,
@@ -90,6 +92,7 @@ fun PenaltyWheelScreen(
     }
     var currentPenalty by remember { mutableStateOf<PenaltyItem?>(null) }
     var awarded by remember { mutableStateOf(false) }
+    var wheelPenalties by remember { mutableStateOf(onDrawPenalties()) }
 
     val sliceColors = listOf(
         palette.danger,
@@ -101,7 +104,7 @@ fun PenaltyWheelScreen(
         Color(0xFFF97316),
         Color(0xFF22C55E),
     )
-    val sliceCount = 12
+    val sliceCount = wheelPenalties.size.coerceAtLeast(1)
 
     Column(modifier = Modifier.fillMaxSize()) {
         PatooghTopBar(
@@ -221,26 +224,43 @@ fun PenaltyWheelScreen(
 
             Button(
                 onClick = {
-                    if (isSpinning) return@Button
+                    if (isSpinning || wheelPenalties.isEmpty()) return@Button
                     isSpinning = true
                     awarded = false
                     currentPenalty = null
                     scope.launch {
-                        sound.playTombak()
-                        val extraSpin = 1440f + Random.nextFloat() * 1080f
-                        rotation.animateTo(
-                            targetValue = rotation.value + extraSpin,
-                            animationSpec = tween(
-                                durationMillis = 2800,
-                                easing = CubicBezierEasing(0.15f, 0.85f, 0.25f, 1f),
-                            ),
-                        )
-                        currentPenalty = penalties.random()
-                        sound.playApplause()
-                        isSpinning = false
+                        val spinPenalties = wheelPenalties
+                        val spinSliceCount = spinPenalties.size
+                        val tickJob = launch {
+                            var previousSlice = penaltySliceIndex(rotation.value, spinSliceCount)
+                            snapshotFlow { penaltySliceIndex(rotation.value, spinSliceCount) }
+                                .distinctUntilChanged()
+                                .collect { nextSlice ->
+                                    if (nextSlice != previousSlice) sound.playTick()
+                                    previousSlice = nextSlice
+                                }
+                        }
+                        try {
+                            sound.playTombak()
+                            val extraSpin = 1440f + kotlin.random.Random.nextFloat() * 1080f
+                            rotation.animateTo(
+                                targetValue = rotation.value + extraSpin,
+                                animationSpec = tween(
+                                    durationMillis = 2800,
+                                    easing = CubicBezierEasing(0.15f, 0.85f, 0.25f, 1f),
+                                ),
+                            )
+                            val selectedIndex = penaltySliceIndex(rotation.value, spinSliceCount)
+                            currentPenalty = spinPenalties.getOrNull(selectedIndex)
+                            sound.playApplause()
+                        } finally {
+                            tickJob.cancel()
+                            wheelPenalties = onDrawPenalties().ifEmpty { spinPenalties }
+                            isSpinning = false
+                        }
                     }
                 },
-                enabled = !isSpinning,
+                enabled = !isSpinning && wheelPenalties.isNotEmpty(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = palette.danger,
                     contentColor = palette.textPrimary,
@@ -254,7 +274,7 @@ fun PenaltyWheelScreen(
                 Icon(Icons.Rounded.Casino, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (isSpinning) "داره می‌چرخه..." else "بچرخون! (${penalties.size.toFa()} جریمه)",
+                    text = if (isSpinning) "داره می‌چرخه..." else "بچرخون! (${wheelPenalties.size.toFa()} جریمه)",
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 )
             }
@@ -336,4 +356,12 @@ fun PenaltyWheelScreen(
             Spacer(Modifier.height(20.dp))
         }
     }
+}
+
+
+/** Returns the slice currently aligned with the fixed pointer at the top of the wheel. */
+internal fun penaltySliceIndex(rotationDegrees: Float, sliceCount: Int): Int {
+    require(sliceCount > 0) { "A wheel must contain at least one slice." }
+    val pointerAngleInWheelSpace = ((270f - rotationDegrees) % 360f + 360f) % 360f
+    return (pointerAngleInWheelSpace / (360f / sliceCount)).toInt().coerceIn(0, sliceCount - 1)
 }
