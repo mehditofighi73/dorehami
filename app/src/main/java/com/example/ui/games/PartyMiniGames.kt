@@ -239,6 +239,9 @@ fun SoundGuessGame(
         if (soundEnabled && !complete) {
             delay(250L)
             sound.playQuizPattern(target)
+            val beepDurationMs = if (target.longBeep) 620L else 160L
+            val playbackDurationMs = target.beepCount * beepDurationMs + (target.beepCount - 1) * 140L
+            delay(playbackDurationMs)
             hasPlayed = true
         }
     }
