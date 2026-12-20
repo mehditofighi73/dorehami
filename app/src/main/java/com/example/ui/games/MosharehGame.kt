@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material3.AlertDialog
@@ -68,6 +69,7 @@ fun MosharehGame(
     onToggleTheme: () -> Unit,
     onToggleSound: () -> Unit,
     onAddScores: (Map<String, Int>) -> Unit,
+    onOpenPenaltyWheel: () -> Unit,
 ) {
     BackHandler { onBack() }
     val palette = PatooghColors.current
@@ -168,6 +170,19 @@ fun MosharehGame(
                 color = palette.textSecondary,
                 textAlign = TextAlign.Center,
             )
+            OutlinedButton(
+                onClick = onOpenPenaltyWheel,
+                border = BorderStroke(1.5.dp, palette.dangerLight),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("moshareh_penalty_wheel_button"),
+            ) {
+                Icon(Icons.Rounded.Casino, contentDescription = null, tint = palette.dangerLight)
+                Spacer(Modifier.width(6.dp))
+                Text("چرخ جریمه", color = palette.dangerLight)
+            }
 
             if (winnerTeam != null) {
                 Surface(

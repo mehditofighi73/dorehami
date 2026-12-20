@@ -23,7 +23,8 @@ class GameInteractionPolicyTest {
         )
 
         repeat(100) {
-            assertTrue(selectRandomStarter(players) in players)
+            val selected = selectRandomStarter(players)
+            assertTrue(selected != null && selected in players)
         }
     }
 

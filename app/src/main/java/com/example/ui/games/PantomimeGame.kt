@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -49,6 +50,7 @@ import com.example.core.toFa
 import com.example.data.GameId
 import com.example.data.Player
 import com.example.data.distributeTeamPoints
+import com.example.data.shouldReplaceCurrentCardAfterGeneration
 import com.example.ui.components.HoldToRevealCard
 import com.example.ui.components.PatooghTopBar
 import com.example.ui.components.TimerPill
@@ -63,6 +65,7 @@ fun PantomimeGame(
     players: List<Player>,
     drawProverb: () -> String,
     geminiStatus: GeminiStatus,
+    freshCardCount: Int,
     onGenerateFreshCard: () -> Unit,
     sound: SoundEngine,
     themeMode: AppThemeMode,
@@ -71,6 +74,7 @@ fun PantomimeGame(
     onToggleTheme: () -> Unit,
     onToggleSound: () -> Unit,
     onAddScores: (Map<String, Int>) -> Unit,
+    onOpenPenaltyWheel: () -> Unit,
 ) {
     BackHandler { onBack() }
     val palette = PatooghColors.current
@@ -83,9 +87,22 @@ fun PantomimeGame(
     var activeTeam by remember { mutableIntStateOf(1) }
     var phase by remember { mutableStateOf(PantoPhase.READY) }
     var currentPhrase by remember { mutableStateOf(drawProverb()) }
+    var seenFreshCount by remember { mutableIntStateOf(freshCardCount) }
     var secondsLeft by remember { mutableIntStateOf(60) }
     var passesLeft by remember { mutableIntStateOf(2) }
     var lastResult by remember { mutableStateOf("") }
+
+    LaunchedEffect(freshCardCount, phase) {
+        if (freshCardCount > seenFreshCount) {
+            val shouldReplace = shouldReplaceCurrentCardAfterGeneration(
+                generatedCardCount = freshCardCount,
+                lastSeenCardCount = seenFreshCount,
+                isWaitingForNextCard = phase == PantoPhase.READY,
+            )
+            seenFreshCount = freshCardCount
+            if (shouldReplace) currentPhrase = drawProverb()
+        }
+    }
 
     LaunchedEffect(phase, secondsLeft) {
         if (phase == PantoPhase.PLAYING && secondsLeft > 0) {
@@ -161,6 +178,19 @@ fun PantomimeGame(
                 color = palette.textSecondary,
                 textAlign = TextAlign.Center,
             )
+            OutlinedButton(
+                onClick = onOpenPenaltyWheel,
+                border = BorderStroke(1.5.dp, palette.dangerLight),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("pantomime_penalty_wheel_button"),
+            ) {
+                Icon(Icons.Rounded.Casino, contentDescription = null, tint = palette.dangerLight)
+                Spacer(Modifier.width(6.dp))
+                Text("چرخ جریمه", color = palette.dangerLight)
+            }
 
             when (phase) {
                 PantoPhase.READY -> {

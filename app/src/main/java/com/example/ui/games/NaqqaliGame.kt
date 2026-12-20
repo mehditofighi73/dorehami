@@ -3,6 +3,7 @@ package com.example.ui.games
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -24,6 +25,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -91,6 +94,7 @@ fun NaqqaliGame(
     val opening = remember(roundSeed) { drawOpening() }
     var playerIdx by remember(roundSeed) { mutableIntStateOf(0) }
     var words by remember(roundSeed) { mutableStateOf(drawThreeWords()) }
+    var rerollUsed by remember(roundSeed) { mutableStateOf(false) }
     var lineDraft by remember(roundSeed) { mutableStateOf("") }
     var secondsLeft by remember(roundSeed) { mutableIntStateOf(20) }
     var timerRunning by remember(roundSeed) { mutableStateOf(false) }
@@ -185,6 +189,27 @@ fun NaqqaliGame(
                         }
                     }
 
+                    OutlinedButton(
+                        onClick = {
+                            if (!rerollUsed) {
+                                sound.playTick()
+                                rerollUsed = true
+                                words = drawThreeWords()
+                            }
+                        },
+                        enabled = !rerollUsed,
+                        border = BorderStroke(1.dp, palette.secondaryLight.copy(alpha = 0.7f)),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                            .testTag("naqqali_reroll_words_button"),
+                    ) {
+                        Icon(Icons.Rounded.Shuffle, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (rerollUsed) "تعویض انجام شد" else "سه کلمه‌ی تازه (فقط یک‌بار)")
+                    }
+
                     TimerPill(secondsLeft = secondsLeft, urgentThreshold = 5)
 
                     OutlinedTextField(
@@ -263,6 +288,7 @@ fun NaqqaliGame(
                                     lineDraft = ""
                                     if (playerIdx < players.lastIndex) {
                                         playerIdx++
+                                        rerollUsed = false
                                         words = drawThreeWords()
                                         secondsLeft = 20
                                         timerRunning = false
@@ -325,27 +351,52 @@ fun NaqqaliGame(
                         }
                     }
 
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        OutlinedButton(
-                            onClick = {
-                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                cm.setPrimaryClip(ClipData.newPlainText("حماسه‌ی امشب", fullStory))
-                                Toast.makeText(context, "حماسه‌ی امشب کپی شد!", Toast.LENGTH_SHORT).show()
-                                sound.playTick()
-                            },
-                            border = BorderStroke(1.5.dp, palette.secondaryLight),
-                            shape = RoundedCornerShape(18.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(54.dp)
-                                .testTag("naqqali_copy_story_button"),
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = null, tint = palette.secondaryLight)
-                            Spacer(Modifier.width(6.dp))
-                            Text("کپی متن حماسه", color = palette.secondaryLight)
+                            OutlinedButton(
+                                onClick = {
+                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    cm.setPrimaryClip(ClipData.newPlainText("حماسه‌ی امشب", fullStory))
+                                    Toast.makeText(context, "حماسه‌ی امشب کپی شد!", Toast.LENGTH_SHORT).show()
+                                    sound.playTick()
+                                },
+                                border = BorderStroke(1.5.dp, palette.secondaryLight),
+                                shape = RoundedCornerShape(18.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(54.dp)
+                                    .testTag("naqqali_copy_story_button"),
+                            ) {
+                                Icon(Icons.Rounded.ContentCopy, contentDescription = null, tint = palette.secondaryLight)
+                                Spacer(Modifier.width(6.dp))
+                                Text("کپی متن", color = palette.secondaryLight)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, fullStory)
+                                    }
+                                    context.startActivity(Intent.createChooser(shareIntent, "اشتراک‌گذاری حماسه"))
+                                    sound.playTick()
+                                },
+                                border = BorderStroke(1.5.dp, accent),
+                                shape = RoundedCornerShape(18.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(54.dp)
+                                    .testTag("naqqali_share_story_button"),
+                            ) {
+                                Icon(Icons.Rounded.Share, contentDescription = null, tint = accent)
+                                Spacer(Modifier.width(6.dp))
+                                Text("اشتراک‌گذاری", color = accent)
+                            }
                         }
                         Button(
                             onClick = { roundSeed++ },
@@ -355,7 +406,7 @@ fun NaqqaliGame(
                             ),
                             shape = RoundedCornerShape(18.dp),
                             modifier = Modifier
-                                .weight(1f)
+                                .fillMaxWidth()
                                 .height(54.dp),
                         ) {
                             Icon(Icons.Rounded.Replay, contentDescription = null)

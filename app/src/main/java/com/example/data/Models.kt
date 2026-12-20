@@ -12,6 +12,16 @@ data class Player(
     val score: Int = 0,
 )
 
+/** Chooses a starter from the current roster, or null when no players are registered. */
+fun selectRandomStarter(players: List<Player>): Player? = players.randomOrNull()
+
+/** A generated card may replace the visible card only if the game is waiting for its next card. */
+fun shouldReplaceCurrentCardAfterGeneration(
+    generatedCardCount: Int,
+    lastSeenCardCount: Int,
+    isWaitingForNextCard: Boolean,
+): Boolean = generatedCardCount > lastSeenCardCount && isWaitingForNextCard
+
 /** Splits a team-level reward across its members without losing or creating points. */
 fun distributeTeamPoints(team: List<Player>, totalPoints: Int): Map<String, Int> {
     val members = team.distinctBy { it.id }
