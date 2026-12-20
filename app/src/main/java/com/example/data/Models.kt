@@ -186,7 +186,7 @@ data class GameContentPack<T>(
  */
 class DeckManager<T>(initialItems: List<T>) {
     private val masterItems = initialItems.distinct().toMutableList()
-    private val remaining = initialItems.shuffled().toMutableList()
+    private val remaining = masterItems.shuffled().toMutableList()
 
     init {
         require(initialItems.isNotEmpty()) { "A deck must contain at least one item." }
@@ -200,8 +200,8 @@ class DeckManager<T>(initialItems: List<T>) {
     }
 
     /**
-     * Draws only from the current cycle. If fewer cards remain than requested,
-     * the returned batch is smaller rather than mixing a new cycle into this turn.
+     * Draws a unique batch. If the current cycle runs out mid-batch, a new cycle
+     * is shuffled without cards already selected for this same turn.
      */
     fun drawMultiple(count: Int): List<T> {
         if (count <= 0) return emptyList()
