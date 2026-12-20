@@ -7,7 +7,7 @@ import org.junit.Test
 
 class DeckManagerTest {
     @Test
-    fun `draw multiple does not refill in the middle of a batch`() {
+    fun `draw multiple keeps cards unique across a deck boundary`() {
         val deck = DeckManager(listOf("one", "two", "three"))
         deck.draw()
         deck.draw()
