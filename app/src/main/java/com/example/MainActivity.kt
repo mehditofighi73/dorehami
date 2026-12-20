@@ -138,7 +138,7 @@ private fun PatooghApp(vm: PatooghViewModel) {
                         is AppScreen.PenaltyWheel -> PenaltyWheelScreen(
                             players = state.players,
                             suggestedLoserId = screen.suggestedLoserId,
-                            penalties = vm.getAllPenalties(),
+                            onDrawPenalties = vm::drawPenaltyWheelBatch,
                             sound = vm.sound,
                             themeMode = state.settings.themeMode,
                             soundEnabled = state.settings.soundEnabled,
