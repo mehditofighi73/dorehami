@@ -33,10 +33,10 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android 37 SDK
+      - name: Install Android 17 preview SDK
         run: |
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+          sdkmanager --channel=3 "platform-tools" "platforms;android-37" "build-tools;37.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
