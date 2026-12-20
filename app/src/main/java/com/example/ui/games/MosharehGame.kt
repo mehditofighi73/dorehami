@@ -50,6 +50,8 @@ import com.example.core.SoundEngine
 import com.example.core.toFa
 import com.example.data.GameId
 import com.example.data.MosharehBank
+import com.example.data.Player
+import com.example.data.distributeTeamPoints
 import com.example.ui.components.PatooghTopBar
 import com.example.ui.components.TimerPill
 import com.example.ui.theme.AppThemeMode
@@ -58,16 +60,20 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun MosharehGame(
+    players: List<Player>,
     sound: SoundEngine,
     themeMode: AppThemeMode,
     soundEnabled: Boolean,
     onBack: () -> Unit,
     onToggleTheme: () -> Unit,
     onToggleSound: () -> Unit,
+    onAddScores: (Map<String, Int>) -> Unit,
 ) {
     BackHandler { onBack() }
     val palette = PatooghColors.current
     val accent = GameId.MOSHAREH.accentColor
+    val team1Players = players.filterIndexed { index, _ -> index % 2 == 0 }
+    val team2Players = players.filterIndexed { index, _ -> index % 2 == 1 }
 
     var starter by remember { mutableStateOf(MosharehBank.starterCouplets.random()) }
     var currentLetter by remember { mutableStateOf(starter.second) }
@@ -87,12 +93,14 @@ fun MosharehGame(
             team1Lives = (team1Lives - 1).coerceAtLeast(0)
             if (team1Lives == 0) {
                 winnerTeam = 2
+                onAddScores(distributeTeamPoints(team2Players, 10))
                 sound.playWin()
             }
         } else {
             team2Lives = (team2Lives - 1).coerceAtLeast(0)
             if (team2Lives == 0) {
                 winnerTeam = 1
+                onAddScores(distributeTeamPoints(team1Players, 10))
                 sound.playWin()
             }
         }
@@ -154,6 +162,12 @@ fun MosharehGame(
                     modifier = Modifier.weight(1f),
                 )
             }
+            Text(
+                text = "لاجورد: ${team1Players.joinToString("، ") { it.name }}  •  انار: ${team2Players.joinToString("، ") { it.name }}",
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textSecondary,
+                textAlign = TextAlign.Center,
+            )
 
             if (winnerTeam != null) {
                 Surface(
