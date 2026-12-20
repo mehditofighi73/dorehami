@@ -185,7 +185,7 @@ data class GameContentPack<T>(
  * Helper to deal items randomly without repeating until the full deck is exhausted.
  */
 class DeckManager<T>(initialItems: List<T>) {
-    private val masterItems = initialItems.toMutableList()
+    private val masterItems = initialItems.distinct().toMutableList()
     private val remaining = initialItems.shuffled().toMutableList()
 
     init {
@@ -205,14 +205,21 @@ class DeckManager<T>(initialItems: List<T>) {
      */
     fun drawMultiple(count: Int): List<T> {
         if (count <= 0) return emptyList()
-        if (remaining.isEmpty()) {
-            remaining.addAll(masterItems.shuffled())
+        val drawCount = minOf(count, masterItems.size)
+        val result = mutableListOf<T>()
+        while (result.size < drawCount) {
+            if (remaining.isEmpty()) {
+                // Exclude cards already drawn in this batch when crossing a deck boundary.
+                remaining.addAll(masterItems.filterNot { it in result }.shuffled())
+            }
+            val next = remaining.removeAt(0)
+            if (next !in result) result.add(next)
         }
-        val drawCount = minOf(count, remaining.size)
-        return List(drawCount) { remaining.removeAt(0) }
+        return result
     }
 
     fun addFreshCard(item: T, toFront: Boolean = true) {
+        if (item in masterItems) return
         masterItems.add(item)
         if (toFront) remaining.add(0, item) else remaining.add(item)
     }
