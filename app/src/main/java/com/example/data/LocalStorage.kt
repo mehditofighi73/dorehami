@@ -13,6 +13,9 @@ private const val KEY_SOUND = "sound_enabled"
 private const val KEY_VIBRATION = "vibration_enabled"
 private const val KEY_ANIMATIONS = "animations_enabled"
 private const val KEY_TEXT_SCALE = "text_scale"
+private const val KEY_GEMINI_TAAROF = "gemini_taarof_cards"
+private const val KEY_GEMINI_PROVERBS = "gemini_proverb_cards"
+private const val KEY_GEMINI_LOCATIONS = "gemini_location_cards"
 
 class LocalStorage(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -48,6 +51,77 @@ class LocalStorage(context: Context) {
             )
         }
         prefs.edit().putString(KEY_PLAYERS, arr.toString()).apply()
+    }
+
+    private fun readArray(key: String): JSONArray =
+        runCatching { JSONArray(prefs.getString(key, "[]")) }.getOrDefault(JSONArray())
+
+    fun loadGeneratedTaarofCards(): List<TaarofScenario> {
+        val arr = readArray(KEY_GEMINI_TAAROF)
+        return (0 until arr.length()).mapNotNull { index ->
+            runCatching {
+                arr.getJSONObject(index).let { obj ->
+                    val title = obj.optString("title").trim()
+                    val scenario = obj.optString("scenario").trim()
+                    val opener = obj.optString("opener").trim()
+                    if (title.isBlank() || scenario.isBlank() || opener.isBlank()) null
+                    else TaarofScenario(title, scenario, opener)
+                }
+            }.getOrNull()
+        }.distinct().takeLast(100)
+    }
+
+    fun saveGeneratedTaarofCards(cards: List<TaarofScenario>) {
+        val arr = JSONArray()
+        cards.distinct().takeLast(100).forEach { card ->
+            arr.put(JSONObject().apply {
+                put("title", card.title)
+                put("scenario", card.scenario)
+                put("opener", card.opener)
+            })
+        }
+        prefs.edit().putString(KEY_GEMINI_TAAROF, arr.toString()).apply()
+    }
+
+    fun loadGeneratedProverbs(): List<String> {
+        val arr = readArray(KEY_GEMINI_PROVERBS)
+        return (0 until arr.length()).mapNotNull { index ->
+            arr.optString(index).trim().takeIf { it.isNotBlank() }
+        }.distinct().takeLast(100)
+    }
+
+    fun saveGeneratedProverbs(cards: List<String>) {
+        val arr = JSONArray()
+        cards.map(String::trim).filter(String::isNotBlank).distinct().takeLast(100)
+            .forEach { arr.put(it) }
+        prefs.edit().putString(KEY_GEMINI_PROVERBS, arr.toString()).apply()
+    }
+
+    fun loadGeneratedLocations(): List<LocationItem> {
+        val arr = readArray(KEY_GEMINI_LOCATIONS)
+        return (0 until arr.length()).mapNotNull { index ->
+            runCatching {
+                arr.getJSONObject(index).let { obj ->
+                    val name = obj.optString("name").trim()
+                    val rawHints = obj.optJSONArray("hints") ?: JSONArray()
+                    val hints = (0 until rawHints.length()).mapNotNull { hintIndex ->
+                        rawHints.optString(hintIndex).trim().takeIf { it.isNotBlank() }
+                    }
+                    if (name.isBlank() || hints.isEmpty()) null else LocationItem(name, hints)
+                }
+            }.getOrNull()
+        }.distinct().takeLast(100)
+    }
+
+    fun saveGeneratedLocations(cards: List<LocationItem>) {
+        val arr = JSONArray()
+        cards.distinct().takeLast(100).forEach { card ->
+            arr.put(JSONObject().apply {
+                put("name", card.name)
+                put("hints", JSONArray().apply { card.hints.forEach { put(it) } })
+            })
+        }
+        prefs.edit().putString(KEY_GEMINI_LOCATIONS, arr.toString()).apply()
     }
 
     fun loadSettings(): AppSettings {
