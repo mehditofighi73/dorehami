@@ -8,6 +8,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -34,11 +36,14 @@ import com.example.ui.games.HafezFalGame
 import com.example.ui.games.MosharehGame
 import com.example.ui.games.NaqqaliGame
 import com.example.ui.games.PantomimeGame
+import com.example.ui.games.MemoryMatchGame
+import com.example.ui.games.SoundGuessGame
 import com.example.ui.games.TaarofBattleGame
 import com.example.ui.games.UninvitedGuestGame
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.PenaltyWheelScreen
 import com.example.ui.screens.PlayersScreen
+import com.example.ui.screens.PartyHostScreen
 import com.example.ui.theme.PatooghTheme
 
 class MainActivity : ComponentActivity() {
@@ -67,7 +72,7 @@ class MainActivity : ComponentActivity() {
 private fun PatooghApp(vm: PatooghViewModel) {
     val state by vm.uiState.collectAsStateWithLifecycle()
 
-    PatooghTheme(mode = state.settings.themeMode) {
+    PatooghTheme(mode = state.settings.themeMode, textScale = state.settings.textScale) {
         EslimiBackground {
             Box(
                 modifier = Modifier
@@ -76,7 +81,13 @@ private fun PatooghApp(vm: PatooghViewModel) {
             ) {
                 AnimatedContent(
                     targetState = state.screen,
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    transitionSpec = {
+                        if (state.settings.animationsEnabled) {
+                            fadeIn() togetherWith fadeOut()
+                        } else {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        }
+                    },
                     label = "screen_transition",
                 ) { screen ->
                     when (screen) {
@@ -90,6 +101,7 @@ private fun PatooghApp(vm: PatooghViewModel) {
                             onToggleSound = vm::toggleSound,
                             onToggleVibration = vm::toggleVibration,
                             onOpenPlayers = { vm.navigateTo(AppScreen.Players) },
+                            onOpenPartyHost = { vm.navigateTo(AppScreen.PartyHost) },
                             onOpenPenaltyWheel = { vm.navigateTo(AppScreen.PenaltyWheel()) },
                             onSelectGame = { game -> vm.navigateTo(AppScreen.Rules(game)) },
                         )
@@ -106,6 +118,21 @@ private fun PatooghApp(vm: PatooghViewModel) {
                             onChangeAvatar = vm::updatePlayerAvatar,
                             onAdjustScore = vm::addScore,
                             onResetScores = vm::resetAllScores,
+                        )
+
+                        is AppScreen.PartyHost -> PartyHostScreen(
+                            players = state.players,
+                            themeMode = state.settings.themeMode,
+                            soundEnabled = state.settings.soundEnabled,
+                            animationsEnabled = state.settings.animationsEnabled,
+                            textScale = state.settings.textScale,
+                            onBack = vm::navigateBack,
+                            onToggleTheme = vm::toggleTheme,
+                            onToggleSound = vm::toggleSound,
+                            onToggleAnimations = vm::toggleAnimations,
+                            onAdjustTextScale = vm::adjustTextScale,
+                            createPartyPlan = vm::createPartyPlan,
+                            onSelectGame = { game -> vm.navigateTo(AppScreen.Rules(game)) },
                         )
 
                         is AppScreen.PenaltyWheel -> PenaltyWheelScreen(
@@ -227,6 +254,28 @@ private fun PatooghApp(vm: PatooghViewModel) {
                             GameId.HAFEZ_FAL -> HafezFalGame(
                                 players = state.players,
                                 drawHafez = vm::getRandomHafez,
+                                sound = vm.sound,
+                                themeMode = state.settings.themeMode,
+                                soundEnabled = state.settings.soundEnabled,
+                                onBack = vm::navigateBack,
+                                onToggleTheme = vm::toggleTheme,
+                                onToggleSound = vm::toggleSound,
+                                onAddScore = vm::addScore,
+                            )
+
+                            GameId.MEMORY_MATCH -> MemoryMatchGame(
+                                players = state.players,
+                                sound = vm.sound,
+                                themeMode = state.settings.themeMode,
+                                soundEnabled = state.settings.soundEnabled,
+                                onBack = vm::navigateBack,
+                                onToggleTheme = vm::toggleTheme,
+                                onToggleSound = vm::toggleSound,
+                                onAddScore = vm::addScore,
+                            )
+
+                            GameId.SOUND_GUESS -> SoundGuessGame(
+                                players = state.players,
                                 sound = vm.sound,
                                 themeMode = state.settings.themeMode,
                                 soundEnabled = state.settings.soundEnabled,

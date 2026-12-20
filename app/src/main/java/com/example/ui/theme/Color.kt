@@ -95,3 +95,23 @@ val YaldaPalette = PatooghPalette(
     steamColor = Color(0xFFFECDD3),
     isYalda = true,
 )
+
+val PartyPalette = PatooghPalette(
+    background = Color(0xFF100D18),
+    backgroundDeep = Color(0xFF09070E),
+    surface = Color(0xFF1B1724),
+    surfaceElevated = Color(0xFF272032),
+    primary = Color(0xFFFFC857),
+    primaryLight = Color(0xFFFFD98A),
+    secondary = Color(0xFF57D6C1),
+    secondaryLight = Color(0xFF8DE9D9),
+    danger = Color(0xFFD94A63),
+    dangerLight = Color(0xFFFF879A),
+    success = Color(0xFF63C98B),
+    textPrimary = Color(0xFFFFF8EE),
+    textSecondary = Color(0xFFBDB4C9),
+    borderAccent = Color(0xFF61526F),
+    patternTint = Color(0xFF2B2338),
+    steamColor = Color(0xFFFFC8D2),
+    isYalda = false,
+)

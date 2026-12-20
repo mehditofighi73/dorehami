@@ -61,6 +61,7 @@ fun HomeScreen(
     onToggleSound: () -> Unit,
     onToggleVibration: () -> Unit,
     onOpenPlayers: () -> Unit,
+    onOpenPartyHost: () -> Unit,
     onOpenPenaltyWheel: () -> Unit,
     onSelectGame: (GameId) -> Unit,
     modifier: Modifier = Modifier,
@@ -72,7 +73,11 @@ fun HomeScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         PatooghTopBar(
-            title = if (themeMode == AppThemeMode.YALDA) "پاتوقِ شب یلدا 🍉" else "پاتوق شبانه 🫖",
+            title = when (themeMode) {
+                AppThemeMode.GHAHVEKHANEH -> "پاتوق شبانه 🫖"
+                AppThemeMode.YALDA -> "پاتوقِ شب یلدا 🍉"
+                AppThemeMode.PARTY -> "پاتوقِ مهمانی 🌙"
+            },
             themeMode = themeMode,
             soundEnabled = soundEnabled,
             onBack = null,
@@ -129,7 +134,14 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Text(if (themeMode == AppThemeMode.YALDA) "🍉" else "🧿", fontSize = 16.sp)
+                            Text(
+                                when (themeMode) {
+                                    AppThemeMode.GHAHVEKHANEH -> "🧿"
+                                    AppThemeMode.YALDA -> "🍉"
+                                    AppThemeMode.PARTY -> "🌙"
+                                },
+                                fontSize = 16.sp,
+                            )
                             Text(
                                 text = "تم: ${themeMode.persianTitle}",
                                 style = MaterialTheme.typography.labelLarge,
@@ -271,6 +283,32 @@ fun HomeScreen(
                                     maxLines = 1,
                                 )
                             }
+                        }
+                    }
+                }
+            }
+
+            item {
+                Surface(
+                    onClick = onOpenPartyHost,
+                    shape = RoundedCornerShape(20.dp),
+                    color = palette.surfaceElevated,
+                    border = BorderStroke(1.5.dp, palette.primary.copy(alpha = 0.7f)),
+                    modifier = Modifier.fillMaxWidth().testTag("open_party_host_button"),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text("🎉", fontSize = 26.sp)
+                        Column {
+                            Text("میزبان مهمانی", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                            Text(
+                                "برنامهٔ بازی بچین، چالش امروز رو ببین و امتیازها رو جمع‌بندی کن.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = palette.textSecondary,
+                            )
                         }
                     }
                 }
@@ -495,6 +533,14 @@ private fun GameTileCard(
                     text = game.subtitle,
                     style = MaterialTheme.typography.labelMedium,
                     color = game.accentColor,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "حداقل ${game.minPlayers.toFa()} نفر • ${game.durationMinutes.toFa()} دقیقه",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.textSecondary,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                 )

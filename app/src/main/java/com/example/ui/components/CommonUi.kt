@@ -127,7 +127,7 @@ fun PatooghTopBar(
         ) {
             Icon(
                 imageVector = if (themeMode == AppThemeMode.YALDA) Icons.Rounded.WbSunny else Icons.Rounded.NightsStay,
-                contentDescription = "تغییر تم",
+                contentDescription = "تغییر تم؛ اکنون ${themeMode.persianTitle}",
                 tint = palette.primary,
             )
         }

@@ -8,12 +8,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 
 enum class AppThemeMode(val persianTitle: String) {
     GHAHVEKHANEH("قهوه‌خانه"),
     YALDA("شب یلدا"),
+    PARTY("مهمانی کم‌نور"),
 }
 
 val LocalPatooghPalette = staticCompositionLocalOf { GhahvekhanehPalette }
@@ -28,9 +31,15 @@ private val PatooghShapes = Shapes(
 @Composable
 fun PatooghTheme(
     mode: AppThemeMode = AppThemeMode.GHAHVEKHANEH,
+    textScale: Float = 1f,
     content: @Composable () -> Unit,
 ) {
-    val palette = if (mode == AppThemeMode.YALDA) YaldaPalette else GhahvekhanehPalette
+    val palette = when (mode) {
+        AppThemeMode.GHAHVEKHANEH -> GhahvekhanehPalette
+        AppThemeMode.YALDA -> YaldaPalette
+        AppThemeMode.PARTY -> PartyPalette
+    }
+    val baseDensity = LocalDensity.current
 
     val colorScheme = darkColorScheme(
         primary = palette.primary,
@@ -53,6 +62,10 @@ fun PatooghTheme(
     CompositionLocalProvider(
         LocalLayoutDirection provides LayoutDirection.Rtl,
         LocalPatooghPalette provides palette,
+        LocalDensity provides Density(
+            density = baseDensity.density,
+            fontScale = baseDensity.fontScale * textScale.coerceIn(0.9f, 1.25f),
+        ),
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

@@ -9,7 +9,9 @@ import com.example.core.SoundEngine
 import com.example.data.AVAILABLE_AVATARS
 import com.example.data.AppSettings
 import com.example.data.DeckManager
+import com.example.data.AgeGroup
 import com.example.data.EsmFamilBank
+import com.example.data.Familiarity
 import com.example.data.GameId
 import com.example.data.HafezBank
 import com.example.data.HafezCouplet
@@ -20,6 +22,8 @@ import com.example.data.NaqqalComments
 import com.example.data.NaqqaliBank
 import com.example.data.PenaltiesBank
 import com.example.data.PenaltyItem
+import com.example.data.PartyContent
+import com.example.data.PartyProfile
 import com.example.data.Player
 import com.example.data.ProverbsBank
 import com.example.data.TaarofBank
@@ -35,6 +39,7 @@ import java.util.UUID
 sealed interface AppScreen {
     data object Home : AppScreen
     data object Players : AppScreen
+    data object PartyHost : AppScreen
     data class PenaltyWheel(val suggestedLoserId: String? = null) : AppScreen
     data class Rules(val gameId: GameId) : AppScreen
     data class Playing(val gameId: GameId) : AppScreen
@@ -118,21 +123,48 @@ class PatooghViewModel(application: Application) : AndroidViewModel(application)
     fun toggleTheme() {
         sound.playTick()
         _uiState.update { state ->
-            val next = if (state.settings.themeMode == AppThemeMode.GHAHVEKHANEH) {
-                AppThemeMode.YALDA
-            } else {
-                AppThemeMode.GHAHVEKHANEH
-            }
+            val modes = AppThemeMode.entries
+            val next = modes[(modes.indexOf(state.settings.themeMode) + 1) % modes.size]
             val newSettings = state.settings.copy(themeMode = next)
             storage.saveSettings(newSettings)
-            val line = if (next == AppThemeMode.YALDA) {
-                "هندوانه قاچ شد و انارها دونه! یلداتون مبارک!"
-            } else {
-                "برگشتیم به قهوه‌خانه‌ی شبانه؛ استکان چای‌ها رو بچینید!"
+            val line = when (next) {
+                AppThemeMode.YALDA -> "هندوانه قاچ شد و انارها دونه! یلداتون مبارک!"
+                AppThemeMode.PARTY -> "چراغ‌ها کم، هیجان جمع زیاد!"
+                AppThemeMode.GHAHVEKHANEH -> "برگشتیم به قهوه‌خانه‌ی شبانه؛ استکان چای‌ها رو بچینید!"
             }
             state.copy(settings = newSettings, naqqalLine = line)
         }
     }
+
+    fun toggleAnimations() {
+        _uiState.update { state ->
+            val settings = state.settings.copy(animationsEnabled = !state.settings.animationsEnabled)
+            storage.saveSettings(settings)
+            state.copy(settings = settings)
+        }
+    }
+
+    fun adjustTextScale(delta: Float) {
+        _uiState.update { state ->
+            val scale = (state.settings.textScale + delta).coerceIn(0.9f, 1.25f)
+            val settings = state.settings.copy(textScale = scale)
+            storage.saveSettings(settings)
+            state.copy(settings = settings)
+        }
+    }
+
+    fun createPartyPlan(
+        ageGroup: AgeGroup,
+        familiarity: Familiarity,
+        availableMinutes: Int,
+    ): List<GameId> = PartyContent.createPartyPlan(
+        PartyProfile(
+            playerCount = _uiState.value.players.size,
+            ageGroup = ageGroup,
+            familiarity = familiarity,
+            availableMinutes = availableMinutes,
+        )
+    )
 
     fun toggleSound() {
         _uiState.update { state ->
