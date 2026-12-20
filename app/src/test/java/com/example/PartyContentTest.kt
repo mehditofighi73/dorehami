@@ -7,7 +7,6 @@ import com.example.data.GameContentPack
 import com.example.data.PartyContent
 import com.example.data.PartyProfile
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -26,7 +25,7 @@ class PartyContentTest {
     }
 
     @Test
-    fun `family plan filters taarof and respects available time`() {
+    fun `family plan includes Taarof and respects available time`() {
         val plan = PartyContent.createPartyPlan(
             PartyProfile(
                 playerCount = 4,
@@ -35,7 +34,7 @@ class PartyContentTest {
                 availableMinutes = 15,
             )
         )
-        assertFalse(GameId.TAAROF_BATTLE in plan)
+        assertTrue(GameId.TAAROF_BATTLE in plan)
         assertTrue(plan.sumOf { it.durationMinutes } <= 15)
     }
 
