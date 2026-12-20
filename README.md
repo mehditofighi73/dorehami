@@ -27,7 +27,7 @@
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-برای ساخت APK انتشار با امضای اختصاصی، باید یک keystore پایدار با alias برابر `upload` و متغیرهای `KEYSTORE_PATH`، `STORE_PASSWORD` و `KEY_PASSWORD` فراهم شود و فایل keystore به‌صورت خصوصی نگهداری شود.
+نسخهٔ انتشار با کلید پایدار alias `upload` ساخته می‌شود. کلید و رمزهای آن فقط در GitHub Secrets نگه‌داری می‌شوند و نباید وارد مخزن عمومی شوند.
 
 Workflow موجود در GitHub Actions پس از اجرای دستی یا push یک تگ `v*`، تست‌های واحد را اجرا می‌کند و APK نوع **Release** را با keystore ذخیره‌شده در GitHub Secrets می‌سازد. برای انتشار تگ‌دار، APK به GitHub Release همان تگ افزوده می‌شود؛ اجرای دستی فقط artifact را نگه می‌دارد. کلید و رمزها باید محرمانه و پایدار بمانند تا نسخه‌های بعدی قابلیت به‌روزرسانی داشته باشند.
 
@@ -39,6 +39,6 @@ Workflow موجود در GitHub Actions پس از اجرای دستی یا push 
 
 - نام نمایشی برنامه: پاتوق
 - Application ID: `com.aistudio.patoogh.kzxqmp`
-- Version name: `1.0`
-- Version code: `1`
+- Version name: `1.1.0`
+- Version code: `2`
 - پلتفرم: Android

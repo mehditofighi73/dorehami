@@ -5,7 +5,12 @@ data class PartyProfile(
     val ageGroup: AgeGroup,
     val familiarity: Familiarity,
     val availableMinutes: Int,
-)
+) {
+    init {
+        require(playerCount in 0..12) { "Party size must be between 0 and 12 players." }
+        require(availableMinutes >= 0) { "Available time cannot be negative." }
+    }
+}
 
 enum class AgeGroup { FAMILY, TEENS, ADULTS }
 enum class Familiarity { NEW_GROUP, FRIENDS, CLOSE_FAMILY }

@@ -52,6 +52,39 @@ class PartyContentTest {
         assertTrue(plan.isEmpty())
     }
 
+    @Test
+    fun `sound patterns have unique ids and valid beep settings`() {
+        val patterns = PartyContent.soundPatterns.items
+        assertEquals(patterns.size, patterns.map { it.id }.toSet().size)
+        assertTrue(patterns.all { it.beepCount in 1..4 })
+        assertTrue(patterns.all { !it.longBeep || it.beepCount == 1 })
+    }
+
+    @Test
+    fun `planner never includes games above the current player count`() {
+        val plan = PartyContent.createPartyPlan(
+            PartyProfile(
+                playerCount = 2,
+                ageGroup = AgeGroup.ADULTS,
+                familiarity = Familiarity.FRIENDS,
+                availableMinutes = 60,
+            )
+        )
+        assertTrue(plan.all { it.minPlayers <= 2 })
+        assertTrue(plan.none { it.isAppendix })
+        assertEquals(plan.size, plan.distinct().size)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `party profile rejects more than twelve players`() {
+        PartyProfile(13, AgeGroup.ADULTS, Familiarity.FRIENDS, 30)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `party profile rejects negative available time`() {
+        PartyProfile(4, AgeGroup.ADULTS, Familiarity.FRIENDS, -1)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun `content packs reject empty content`() {
         GameContentPack<String>("empty", "بستهٔ خالی", 1, emptyList())

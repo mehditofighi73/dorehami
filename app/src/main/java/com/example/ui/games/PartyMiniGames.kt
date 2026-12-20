@@ -108,50 +108,80 @@ fun MemoryMatchGame(
                 color = palette.primaryLight,
                 textAlign = TextAlign.Center,
             )
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(4),
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                gridItemsIndexed(cards) { index, card ->
-                    val revealed = index in openCards || index in matchedCards
-                    Surface(
-                        onClick = {
-                            if (!hasEnded && !revealed && openCards.size < 2) {
-                                val next = openCards + index
-                                openCards = next
-                                if (next.size == 2 && cards[next[0]] == cards[next[1]]) {
-                                    matchedCards = matchedCards + next
-                                    val playerId = players[activePlayer].id
-                                    roundScores = roundScores + (playerId to ((roundScores[playerId] ?: 0) + 1))
-                                    onAddScore(playerId, 1)
-                                    sound.playWin()
-                                    openCards = emptyList()
+            if (!hasEnded) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(4),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    gridItemsIndexed(cards) { index, card ->
+                        val revealed = index in openCards || index in matchedCards
+                        Surface(
+                            onClick = {
+                                if (!revealed && openCards.size < 2) {
+                                    val next = openCards + index
+                                    openCards = next
+                                    if (next.size == 2 && cards[next[0]] == cards[next[1]]) {
+                                        matchedCards = matchedCards + next
+                                        val playerId = players[activePlayer].id
+                                        roundScores = roundScores + (playerId to ((roundScores[playerId] ?: 0) + 1))
+                                        onAddScore(playerId, 1)
+                                        sound.playWin()
+                                        openCards = emptyList()
+                                    }
                                 }
+                            },
+                            modifier = Modifier.size(72.dp).testTag("memory_card_$index"),
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (revealed) palette.surfaceElevated else palette.surface,
+                            border = BorderStroke(1.dp, GameId.MEMORY_MATCH.accentColor),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(if (revealed) card else "؟", fontSize = 28.sp, color = palette.textPrimary)
                             }
-                        },
-                        modifier = Modifier.size(72.dp).testTag("memory_card_$index"),
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (revealed) palette.surfaceElevated else palette.surface,
-                        border = BorderStroke(1.dp, GameId.MEMORY_MATCH.accentColor),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(if (revealed) card else "؟", fontSize = 28.sp, color = palette.textPrimary)
                         }
                     }
                 }
-            }
-            if (hasEnded) {
-                LazyColumn(
+            } else {
+                val highestScore = roundScores.values.maxOrNull() ?: 0
+                val winners = players.filter { (roundScores[it.id] ?: 0) == highestScore }
+                Surface(
                     modifier = Modifier.fillMaxWidth().weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    shape = RoundedCornerShape(22.dp),
+                    color = palette.surface,
+                    border = BorderStroke(1.dp, GameId.MEMORY_MATCH.accentColor.copy(alpha = 0.65f)),
                 ) {
-                    itemsIndexed(players.sortedByDescending { roundScores[it.id] ?: 0 }) { index, player ->
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text("🏆", fontSize = 36.sp)
+                        Text("نتیجهٔ چالش حافظه", style = MaterialTheme.typography.titleLarge, color = palette.primaryLight)
                         Text(
-                            "${(index + 1).toFa()}. ${player.avatar} ${player.name} — ${(roundScores[player.id] ?: 0).toFa()} امتیاز این دور",
-                            color = palette.textPrimary,
+                            text = if (winners.size == 1) {
+                                "قهرمان این دور: ${winners.first().avatar} ${winners.first().name}"
+                            } else {
+                                "این دور مساوی شد: ${winners.joinToString("، ") { "${it.avatar} ${it.name}" }}"
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = palette.secondaryLight,
+                            textAlign = TextAlign.Center,
                         )
+                        Text("جدول امتیاز این دور", color = palette.textSecondary)
+                        LazyColumn(
+                            modifier = Modifier.fillMaxWidth().weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            itemsIndexed(players.sortedByDescending { roundScores[it.id] ?: 0 }) { index, player ->
+                                Text(
+                                    "${(index + 1).toFa()}. ${player.avatar} ${player.name} — ${(roundScores[player.id] ?: 0).toFa()} امتیاز",
+                                    color = palette.textPrimary,
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                                )
+                            }
+                        }
                     }
                 }
                 Button(
@@ -229,10 +259,16 @@ fun SoundGuessGame(
             if (!complete) {
                 if (!soundEnabled) {
                     Text(
-                        "برای شنیدن الگو، صدا را از بالای صفحه روشن کنید.",
+                        "این بازی شنیداری است؛ برای پخش الگو و ادامهٔ نوبت، صدا را روشن کن.",
                         color = palette.textSecondary,
                         textAlign = TextAlign.Center,
                     )
+                    OutlinedButton(
+                        onClick = onToggleSound,
+                        modifier = Modifier.fillMaxWidth().testTag("enable_sound_for_quiz"),
+                    ) {
+                        Text("روشن‌کردن صدا")
+                    }
                 } else {
                     Button(
                         onClick = { sound.playQuizPattern(target) },
