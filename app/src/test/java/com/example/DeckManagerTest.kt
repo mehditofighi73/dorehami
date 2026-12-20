@@ -14,8 +14,8 @@ class DeckManagerTest {
 
         val lastCard = deck.drawMultiple(3)
 
-        assertEquals(1, lastCard.size)
-        assertEquals(1, lastCard.distinct().size)
+        assertEquals(3, lastCard.size)
+        assertEquals(3, lastCard.distinct().size)
     }
 
     @Test
