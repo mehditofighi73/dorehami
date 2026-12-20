@@ -59,13 +59,14 @@ object PartyContent {
 
         val candidates = GameId.entries
             .filter { !it.isAppendix && it.minPlayers <= profile.playerCount }
-            .filterNot { profile.ageGroup == AgeGroup.FAMILY && it == GameId.TAAROF_BATTLE }
             .shuffled()
             .sortedBy { game ->
-                when (profile.familiarity) {
-                    Familiarity.NEW_GROUP -> if (game == GameId.ESM_FAMIL) 0 else 1
-                    Familiarity.FRIENDS -> if (game == GameId.PANTOMIME) 0 else 1
-                    Familiarity.CLOSE_FAMILY -> if (game == GameId.NAQQALI) 0 else 1
+                when {
+                    profile.ageGroup == AgeGroup.FAMILY && game == GameId.TAAROF_BATTLE -> -1
+                    profile.familiarity == Familiarity.NEW_GROUP && game == GameId.ESM_FAMIL -> 0
+                    profile.familiarity == Familiarity.FRIENDS && game == GameId.PANTOMIME -> 0
+                    profile.familiarity == Familiarity.CLOSE_FAMILY && game == GameId.NAQQALI -> 0
+                    else -> 1
                 }
             }
 
