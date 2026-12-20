@@ -17,9 +17,3 @@ local.properties
 .env
 debug.keystore
 .android-preview/
-
-# Local secrets and Firebase project configuration
-app/google-services.json
-*.jks
-*.keystore
-my-upload-key.jks
