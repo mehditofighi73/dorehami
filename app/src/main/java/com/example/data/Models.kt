@@ -12,6 +12,18 @@ data class Player(
     val score: Int = 0,
 )
 
+/** Splits a team-level reward across its members without losing or creating points. */
+fun distributeTeamPoints(team: List<Player>, totalPoints: Int): Map<String, Int> {
+    val members = team.distinctBy { it.id }
+    if (members.isEmpty() || totalPoints <= 0) return emptyMap()
+    val basePoints = totalPoints / members.size
+    val remainder = totalPoints % members.size
+    return members.mapIndexedNotNull { index, player ->
+        val points = basePoints + if (index < remainder) 1 else 0
+        if (points > 0) player.id to points else null
+    }.toMap()
+}
+
 enum class GameId(
     val title: String,
     val subtitle: String,
