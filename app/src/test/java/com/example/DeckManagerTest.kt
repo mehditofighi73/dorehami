@@ -1,0 +1,38 @@
+package com.example
+
+import com.example.data.DeckManager
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DeckManagerTest {
+    @Test
+    fun `draw multiple does not refill in the middle of a batch`() {
+        val deck = DeckManager(listOf("one", "two", "three"))
+        deck.draw()
+        deck.draw()
+
+        val lastCard = deck.drawMultiple(3)
+
+        assertEquals(1, lastCard.size)
+        assertEquals(1, lastCard.distinct().size)
+    }
+
+    @Test
+    fun `draw multiple returns requested count when enough cards remain`() {
+        val deck = DeckManager(listOf("one", "two", "three", "four"))
+
+        val batch = deck.drawMultiple(3)
+
+        assertEquals(3, batch.size)
+        assertEquals(3, batch.distinct().size)
+    }
+
+    @Test
+    fun `non positive batch size returns empty list`() {
+        val deck = DeckManager(listOf("one", "two"))
+
+        assertTrue(deck.drawMultiple(0).isEmpty())
+        assertTrue(deck.drawMultiple(-1).isEmpty())
+    }
+}
