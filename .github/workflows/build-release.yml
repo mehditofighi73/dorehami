@@ -31,6 +31,7 @@ jobs:
         run: |
           cp -a source/. .
           git checkout -- README.md
+          rm -rf source downloads
           git add -A
           if git diff --cached --quiet; then
             echo "Source tree is already up to date."
