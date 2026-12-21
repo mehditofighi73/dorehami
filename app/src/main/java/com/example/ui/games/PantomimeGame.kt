@@ -87,7 +87,7 @@ fun PantomimeGame(
     var team2Score by rememberSaveable { mutableIntStateOf(0) }
     var activeTeam by rememberSaveable { mutableIntStateOf(1) }
     var phase by rememberSaveable { mutableStateOf(PantoPhase.READY) }
-    var currentPhrase by remember { mutableStateOf(drawProverb()) }
+    var currentPhrase by rememberSaveable { mutableStateOf(drawProverb()) }
     var seenFreshCount by rememberSaveable { mutableIntStateOf(freshCardCount) }
     var secondsLeft by rememberSaveable { mutableIntStateOf(60) }
     var passesLeft by rememberSaveable { mutableIntStateOf(2) }
