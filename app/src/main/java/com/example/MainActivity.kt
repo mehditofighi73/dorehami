@@ -204,7 +204,13 @@ private fun PatooghApp(vm: PatooghViewModel) {
                                         supportsGemini -> ({ vm.generateFreshCardFor(screen.gameId) })
                                         else -> null
                                     },
-                                    onStart = { vm.navigateTo(AppScreen.Playing(screen.gameId)) },
+                                    onStart = {
+                                        // A fresh start must not resurrect a previous round saved
+                                        // under the same destination key. Back navigation still
+                                        // retains the state until the player explicitly starts again.
+                                        saveableStateHolder.removeState(AppScreen.Playing(screen.gameId).toString())
+                                        vm.navigateTo(AppScreen.Playing(screen.gameId))
+                                    },
                                     onOpenPlayers = { vm.navigateTo(AppScreen.Players) },
                                 )
                             }
