@@ -15,13 +15,13 @@
 ## دریافت
 
 - [صفحهٔ انتشار نسخه‌ها و فایل‌ها](https://github.com/mehditofighi73/dorehami/releases)
-- [آرشیو سورس نسخهٔ 1.0.0](https://github.com/mehditofighi73/dorehami/releases/download/v1.0.0/patoogh-source.zip)
+- [آخرین نسخهٔ رسمی پاتوق](https://github.com/mehditofighi73/dorehami/releases/latest)
 
 فایل‌های پروژه در ریشهٔ همین مخزن قرار دارند.
 
 ## ساخت از سورس
 
-پیش‌نیازها: Android Studio، JDK 21 و Android SDK 37 (Android 17 Preview).
+پیش‌نیازها: Android Studio سازگار با Android 17، JDK 21 و Android SDK 37 (نسخهٔ پایدار).
 
 ```bash
 ./gradlew testDebugUnitTest assembleDebug
@@ -29,9 +29,9 @@
 
 نسخهٔ انتشار با کلید پایدار alias `upload` ساخته می‌شود. کلید و رمزهای آن فقط در GitHub Secrets نگه‌داری می‌شوند و نباید وارد مخزن عمومی شوند.
 
-Workflow موجود در GitHub Actions پس از اجرای دستی یا push یک تگ `v*`، تست‌های واحد را اجرا می‌کند و APK نوع **Release** را با keystore ذخیره‌شده در GitHub Secrets می‌سازد. برای انتشار تگ‌دار، APK به GitHub Release همان تگ افزوده می‌شود؛ اجرای دستی فقط artifact را نگه می‌دارد. کلید و رمزها باید محرمانه و پایدار بمانند تا نسخه‌های بعدی قابلیت به‌روزرسانی داشته باشند.
+Workflow انتشار پس از push یک تگ `v*`، تست‌های واحد را اجرا می‌کند و APK نوع **Release** را با keystore ذخیره‌شده در GitHub Secrets می‌سازد. برای انتشار تگ‌دار، APK به GitHub Release همان تگ افزوده می‌شود؛ اجرای دستی فقط artifact را نگه می‌دارد. Pull Requestها نیز با یک workflow مستقل، تست‌های واحد و ساخت Debug را بدون نیاز به secrets اجرا می‌کنند. کلید و رمزها باید محرمانه و پایدار بمانند تا نسخه‌های بعدی قابلیت به‌روزرسانی داشته باشند.
 
-برای اجرای workflow، این GitHub Secrets لازم‌اند: `GOOGLE_SERVICES_JSON_BASE64`، `ANDROID_KEYSTORE_BASE64`، `KEYSTORE_PASSWORD` و `KEY_PASSWORD`. فایل keystore را به مخزن اضافه نکنید.
+برای اجرای workflow انتشار، این GitHub Secrets لازم‌اند: `GOOGLE_SERVICES_JSON_BASE64`، `ANDROID_KEYSTORE_BASE64`، `KEYSTORE_PASSWORD` و `KEY_PASSWORD`. فایل keystore را به مخزن اضافه نکنید.
 
 امتیازهای بازیکن‌ها روی همان دستگاه ذخیره می‌شوند و چالش روز بر اساس تاریخ انتخاب می‌شود. اشتراک گزارش فقط با انتخاب صریح کاربر انجام می‌شود؛ حساب کاربری و رتبه‌بندی آنلاین وجود ندارد. قابلیت‌های AI اختیاری‌اند و بازی‌های محلی بدون اتصال به آن‌ها قابل اجرا هستند.
 
@@ -39,6 +39,6 @@ Workflow موجود در GitHub Actions پس از اجرای دستی یا push 
 
 - نام نمایشی برنامه: پاتوق
 - Application ID: `com.aistudio.patoogh.kzxqmp`
-- Version name: `1.1.1`
-- Version code: `3`
+- Version name: `1.2.0`
+- Version code: `4`
 - پلتفرم: Android
