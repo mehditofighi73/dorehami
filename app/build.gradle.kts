@@ -8,6 +8,13 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+val recaptchaSiteKey = providers.gradleProperty("RECAPTCHA_SITE_KEY")
+  .orElse(providers.environmentVariable("RECAPTCHA_SITE_KEY"))
+  .getOrElse("")
+val escapedRecaptchaSiteKey = recaptchaSiteKey
+  .replace("\\", "\\\\")
+  .replace("\"", "\\\"")
+
 android {
   namespace = "com.example"
   compileSdk { version = release(37) { minorApiLevel = 0 } }
@@ -18,6 +25,7 @@ android {
     targetSdk = 37
     versionCode = 4
     versionName = "1.2.0"
+    buildConfigField("String", "RECAPTCHA_SITE_KEY", "\"$escapedRecaptchaSiteKey\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
