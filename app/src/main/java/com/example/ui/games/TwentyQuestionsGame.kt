@@ -31,6 +31,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -86,22 +87,22 @@ fun TwentyQuestionsGame(
     val palette = PatooghColors.current
     val accent = GameId.TWENTY_QUESTIONS.accentColor
 
-    var mode by remember { mutableStateOf(TwentyQMode.CLASSIC_20Q) }
+    var mode by rememberSaveable { mutableStateOf(TwentyQMode.CLASSIC_20Q) }
     var currentItem by remember { mutableStateOf(drawTwentyQ()) }
     var currentChistan by remember { mutableStateOf(drawChistan()) }
-    var seenFreshCount by remember { mutableIntStateOf(freshCardCount) }
+    var seenFreshCount by rememberSaveable { mutableIntStateOf(freshCardCount) }
 
     // 20Q state
     val answerLog = remember { mutableStateListOf<AnswerTag>() }
-    var unlockedHints by remember { mutableIntStateOf(0) }
-    var isSolved by remember { mutableStateOf(false) }
-    var isFailed by remember { mutableStateOf(false) }
-    var showWinnerPicker by remember { mutableStateOf(false) }
-    var awardedText by remember { mutableStateOf("") }
+    var unlockedHints by rememberSaveable { mutableIntStateOf(0) }
+    var isSolved by rememberSaveable { mutableStateOf(false) }
+    var isFailed by rememberSaveable { mutableStateOf(false) }
+    var showWinnerPicker by rememberSaveable { mutableStateOf(false) }
+    var awardedText by rememberSaveable { mutableStateOf("") }
 
     // Chistan state
-    var chistanHintShown by remember { mutableStateOf(false) }
-    var chistanAnswerShown by remember { mutableStateOf(false) }
+    var chistanHintShown by rememberSaveable { mutableStateOf(false) }
+    var chistanAnswerShown by rememberSaveable { mutableStateOf(false) }
 
     fun resetClassic() {
         currentItem = drawTwentyQ()
