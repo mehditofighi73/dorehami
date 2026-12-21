@@ -13,6 +13,12 @@ import com.example.data.AgeGroup
 import com.example.data.EsmFamilBank
 import com.example.data.Familiarity
 import com.example.data.GameId
+import com.example.data.ChistanItem
+import com.example.data.TwentyQItem
+import com.example.data.TraditionalGamesBank
+import com.example.data.MatchRecord
+import com.example.data.HaftSangCard
+import com.example.data.HaftSangBank
 import com.example.data.HafezBank
 import com.example.data.HafezCouplet
 import com.example.data.LocalStorage
@@ -39,6 +45,7 @@ import java.util.UUID
 sealed interface AppScreen {
     data object Home : AppScreen
     data object Players : AppScreen
+    data object NightReport : AppScreen
     data object PartyHost : AppScreen
     data class PenaltyWheel(val suggestedLoserId: String? = null) : AppScreen
     data class Rules(val gameId: GameId) : AppScreen
@@ -59,6 +66,14 @@ data class PatooghUiState(
     val naqqalLine: String = NaqqalComments.pickHomeGreeting(),
     val geminiStatus: GeminiStatus = GeminiStatus.Idle,
     val freshCardCount: Int = 0,
+    val freshTaarofCount: Int = 0,
+    val freshPantomimeCount: Int = 0,
+    val freshHaftSangCount: Int = 0,
+    val freshTwentyQCount: Int = 0,
+    val hafezAiStatus: GeminiStatus = GeminiStatus.Idle,
+    val freshCrazyCategories: List<String>? = null,
+    val freshCrazyCount: Int = 0,
+    val matchHistory: List<MatchRecord> = emptyList(),
 )
 
 class PatooghViewModel(application: Application) : AndroidViewModel(application) {
@@ -75,11 +90,16 @@ class PatooghViewModel(application: Application) : AndroidViewModel(application)
     val hafezDeck = DeckManager(HafezBank.items)
     val penaltiesDeck = DeckManager(PenaltiesBank.items)
     val lettersDeck = DeckManager(EsmFamilBank.letters)
+    val haftSangDeck = DeckManager(HaftSangBank.items)
+    val haftSangTwistsDeck = DeckManager(HaftSangBank.twists)
+    val twentyQDeck = DeckManager(TraditionalGamesBank.twentyQItems)
+    val chistanDeck = DeckManager(TraditionalGamesBank.chistanItems)
 
     private val _uiState = MutableStateFlow(
         PatooghUiState(
             players = storage.loadPlayers(),
             settings = storage.loadSettings(),
+            matchHistory = storage.loadMatchHistory(),
         )
     )
     val uiState: StateFlow<PatooghUiState> = _uiState.asStateFlow()
@@ -279,6 +299,7 @@ class PatooghViewModel(application: Application) : AndroidViewModel(application)
                                 it.copy(
                                     geminiStatus = GeminiStatus.Success("کارت تازه «${res.data.title}» به ابتدای دسته اضافه شد!"),
                                     freshCardCount = it.freshCardCount + 1,
+                                    freshTaarofCount = it.freshTaarofCount + 1,
                                 )
                             }
                         }
@@ -297,6 +318,7 @@ class PatooghViewModel(application: Application) : AndroidViewModel(application)
                                 it.copy(
                                     geminiStatus = GeminiStatus.Success("ضرب‌المثل تازه «${res.data}» اضافه شد!"),
                                     freshCardCount = it.freshCardCount + 1,
+                                    freshPantomimeCount = it.freshPantomimeCount + 1,
                                 )
                             }
                         }
@@ -326,11 +348,123 @@ class PatooghViewModel(application: Application) : AndroidViewModel(application)
                         }
                     }
                 }
+                GameId.HAFT_SANG -> {
+                    when (val res = gemini.generateHaftSangCard()) {
+                        is AiCardResult.Success -> {
+                            haftSangDeck.addFreshCard(
+                                HaftSangCard(
+                                    phrase = res.data.phrase,
+                                    category = res.data.category,
+                                    difficulty = res.data.difficulty.coerceIn(1, 3),
+                                    tabooWords = res.data.tabooWords,
+                                ),
+                                toFront = true,
+                            )
+                            sound.playWin()
+                            _uiState.update {
+                                it.copy(
+                                    geminiStatus = GeminiStatus.Success("کارت هفت‌سنگ تازه «${res.data.phrase}» اضافه شد!"),
+                                    freshHaftSangCount = it.freshHaftSangCount + 1,
+                                )
+                            }
+                        }
+                        is AiCardResult.Error -> {
+                            _uiState.update { it.copy(geminiStatus = GeminiStatus.Error(res.messageFa)) }
+                        }
+                    }
+                }
+                GameId.TWENTY_QUESTIONS -> {
+                    when (val res = gemini.generateTwentyQItem()) {
+                        is AiCardResult.Success -> {
+                            twentyQDeck.addFreshCard(
+                                TwentyQItem(
+                                    answer = res.data.answer,
+                                    category = res.data.category,
+                                    hints = res.data.hints,
+                                ),
+                                toFront = true,
+                            )
+                            sound.playWin()
+                            _uiState.update {
+                                it.copy(
+                                    geminiStatus = GeminiStatus.Success("کارت بیست‌سؤالی تازه اضافه شد! (مخفی نگهش داشتیم تا لو نره 😉)"),
+                                    freshTwentyQCount = it.freshTwentyQCount + 1,
+                                )
+                            }
+                        }
+                        is AiCardResult.Error -> {
+                            _uiState.update { it.copy(geminiStatus = GeminiStatus.Error(res.messageFa)) }
+                        }
+                    }
+                }
                 else -> {
                     _uiState.update { it.copy(geminiStatus = GeminiStatus.Idle) }
                 }
             }
         }
+    }
+
+    fun clearHafezAiStatus() {
+        _uiState.update { it.copy(hafezAiStatus = GeminiStatus.Idle) }
+    }
+
+    fun generateHafezInterpretation(couplet: HafezCouplet) {
+        if (_uiState.value.hafezAiStatus is GeminiStatus.Loading) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(hafezAiStatus = GeminiStatus.Loading) }
+            when (val res = gemini.generateHafezInterpretation(couplet.firstLine, couplet.secondLine)) {
+                is AiCardResult.Success -> {
+                    sound.playWin()
+                    _uiState.update { it.copy(hafezAiStatus = GeminiStatus.Success(res.data)) }
+                }
+                is AiCardResult.Error -> {
+                    _uiState.update { it.copy(hafezAiStatus = GeminiStatus.Error(res.messageFa)) }
+                }
+            }
+        }
+    }
+
+    fun generateFreshCrazyCategories() {
+        if (_uiState.value.geminiStatus is GeminiStatus.Loading) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(geminiStatus = GeminiStatus.Loading) }
+            when (val res = gemini.generateCrazyCategories()) {
+                is AiCardResult.Success -> {
+                    sound.playWin()
+                    _uiState.update {
+                        it.copy(
+                            geminiStatus = GeminiStatus.Success("۳ دسته‌ی دیوانه‌ی تازه با Gemini ساخته شد!"),
+                            freshCrazyCategories = res.data,
+                            freshCrazyCount = it.freshCrazyCount + 1,
+                        )
+                    }
+                }
+                is AiCardResult.Error -> {
+                    _uiState.update { it.copy(geminiStatus = GeminiStatus.Error(res.messageFa)) }
+                }
+            }
+        }
+    }
+
+    fun recordMatch(gameTitle: String, winnerLabel: String, scoreSummary: String) {
+        val rec = MatchRecord(
+            id = UUID.randomUUID().toString(),
+            gameTitle = gameTitle,
+            winnerLabel = winnerLabel,
+            scoreSummary = scoreSummary,
+            timestampMs = System.currentTimeMillis(),
+        )
+        _uiState.update { state ->
+            val updated = (listOf(rec) + state.matchHistory).take(20)
+            storage.saveMatchHistory(updated)
+            state.copy(matchHistory = updated)
+        }
+    }
+
+    fun clearMatchHistory() {
+        sound.playTick()
+        storage.saveMatchHistory(emptyList())
+        _uiState.update { it.copy(matchHistory = emptyList()) }
     }
 
     fun getAllPenalties(): List<PenaltyItem> = PenaltiesBank.items
@@ -342,6 +476,11 @@ class PatooghViewModel(application: Application) : AndroidViewModel(application)
     fun getNaqqaliOpening(): String = naqqaliOpeningsDeck.draw()
     fun getRandomHafez(): HafezCouplet = hafezDeck.draw()
     fun getRandomLetter(): String = lettersDeck.draw()
+
+    fun getRandomHaftSangCard(): HaftSangCard = haftSangDeck.draw()
+    fun getRandomHaftSangTwist(): String = haftSangTwistsDeck.draw()
+    fun getRandomTwentyQ(): TwentyQItem = twentyQDeck.draw()
+    fun getRandomChistan(): ChistanItem = chistanDeck.draw()
     override fun onCleared() {
         sound.release()
         super.onCleared()
