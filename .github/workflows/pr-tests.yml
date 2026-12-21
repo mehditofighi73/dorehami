@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pr-checks-\${{ github.event.pull_request.number }}
+  group: pr-checks-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
@@ -35,8 +35,8 @@ jobs:
       - name: Install stable Android 17 SDK
         run: |
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0"
-          test -d "$ANDROID_HOME/platforms/android-37"
+          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+          test -d "$ANDROID_HOME/platforms/android-37.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
