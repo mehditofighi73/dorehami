@@ -88,12 +88,12 @@ fun TwentyQuestionsGame(
     val accent = GameId.TWENTY_QUESTIONS.accentColor
 
     var mode by rememberSaveable { mutableStateOf(TwentyQMode.CLASSIC_20Q) }
-    var currentItem by remember { mutableStateOf(drawTwentyQ()) }
-    var currentChistan by remember { mutableStateOf(drawChistan()) }
+    var currentItem by rememberSaveable { mutableStateOf(drawTwentyQ()) }
+    var currentChistan by rememberSaveable { mutableStateOf(drawChistan()) }
     var seenFreshCount by rememberSaveable { mutableIntStateOf(freshCardCount) }
 
     // 20Q state
-    val answerLog = remember { mutableStateListOf<AnswerTag>() }
+    val answerLog = rememberSaveable(saver = serializableSnapshotStateListSaver<AnswerTag>()) { mutableStateListOf<AnswerTag>() }
     var unlockedHints by rememberSaveable { mutableIntStateOf(0) }
     var isSolved by rememberSaveable { mutableStateOf(false) }
     var isFailed by rememberSaveable { mutableStateOf(false) }

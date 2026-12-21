@@ -85,7 +85,7 @@ fun TaarofBattleGame(
     val accent = GameId.TAAROF_BATTLE.accentColor
 
     var roundSeed by rememberSaveable { mutableIntStateOf(0) }
-    var scenario by remember(roundSeed) { mutableStateOf(drawScenario()) }
+    var scenario by rememberSaveable(roundSeed) { mutableStateOf(drawScenario()) }
     var phase by rememberSaveable(roundSeed) { mutableStateOf(TaarofPhase.SETUP) }
     var seenFreshCount by rememberSaveable { mutableIntStateOf(freshCardCount) }
 
@@ -111,8 +111,8 @@ fun TaarofBattleGame(
     var volleyCount by rememberSaveable(roundSeed) { mutableIntStateOf(0) }
     var meterValue by rememberSaveable(roundSeed) { mutableFloatStateOf(0.5f) } // 0 = p2 leads, 1 = p1 leads
     val animatedMeter by animateFloatAsState(meterValue, animationSpec = spring(), label = "meter")
-    var winnerId by remember(roundSeed) { mutableStateOf<String?>(null) }
-    var loserId by remember(roundSeed) { mutableStateOf<String?>(null) }
+    var winnerId by rememberSaveable(roundSeed) { mutableStateOf<String?>(null) }
+    var loserId by rememberSaveable(roundSeed) { mutableStateOf<String?>(null) }
     var reasonText by rememberSaveable(roundSeed) { mutableStateOf("") }
 
     LaunchedEffect(phase, activePlayer, turnSeconds) {

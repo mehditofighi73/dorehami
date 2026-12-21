@@ -3,6 +3,8 @@ name: Android CI and Release
 on:
   workflow_dispatch:
   push:
+    branches:
+      - fix/game-domain-state-restoration
     tags:
       - "v*"
 

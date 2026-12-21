@@ -212,7 +212,7 @@ data class HaftSangCard(
     val category: String,
     val difficulty: Int, // 1 = ساده (+1), 2 = متوسط (+2), 3 = سخت (+3)
     val tabooWords: List<String>,
-)
+) : java.io.Serializable
 
 data class MatchRecord(
     val id: String,
@@ -225,13 +225,13 @@ data class MatchRecord(
 data class LocationItem(
     val name: String,
     val hints: List<String>,
-)
+) : java.io.Serializable
 
 data class TaarofScenario(
     val title: String,
     val scenario: String,
     val opener: String,
-)
+) : java.io.Serializable
 
 data class HafezCouplet(
     val firstLine: String,

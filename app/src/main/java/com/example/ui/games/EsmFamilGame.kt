@@ -85,8 +85,8 @@ fun EsmFamilGame(
 
     var roundSeed by rememberSaveable { mutableIntStateOf(0) }
     var chosenDuration by rememberSaveable { mutableIntStateOf(90) }
-    var letter by remember(roundSeed) { mutableStateOf(drawLetter()) }
-    var categories by remember(roundSeed) {
+    var letter by rememberSaveable(roundSeed) { mutableStateOf(drawLetter()) }
+    var categories by rememberSaveable(roundSeed) {
         mutableStateOf(
             freshCrazyCategories?.takeIf { it.size >= 3 }?.let { aiCats ->
                 (EsmFamilBank.classicCategories.shuffled().take(3) + aiCats.take(3)).shuffled()
@@ -111,8 +111,8 @@ fun EsmFamilGame(
 
     // playerId -> (categoryIdx -> score: 0, 5, or 10)
     var currentScoreIdx by rememberSaveable(roundSeed) { mutableIntStateOf(0) }
-    val roundScores = remember(roundSeed) { mutableStateMapOf<String, Int>() }
-    val catPoints = remember(roundSeed, currentScoreIdx) {
+    val roundScores = rememberSaveable(roundSeed, saver = stringIntSnapshotStateMapSaver) { mutableStateMapOf<String, Int>() }
+    val catPoints = rememberSaveable(roundSeed, currentScoreIdx, saver = intIntSnapshotStateMapSaver) {
         mutableStateMapOf<Int, Int>().apply {
             categories.indices.forEach { put(it, 0) }
         }
