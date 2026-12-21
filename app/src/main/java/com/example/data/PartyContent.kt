@@ -20,7 +20,7 @@ data class SoundPattern(
     val title: String,
     val beepCount: Int,
     val longBeep: Boolean = false,
-) {
+) : java.io.Serializable {
     init {
         require(id.isNotBlank())
         require(title.isNotBlank())
