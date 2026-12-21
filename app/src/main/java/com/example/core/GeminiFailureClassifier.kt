@@ -2,6 +2,7 @@ package com.example.core
 
 import java.io.IOException
 import java.net.SocketException
+import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.util.concurrent.TimeoutException
 
@@ -34,12 +35,12 @@ internal object GeminiFailureClassifier {
                 GeminiFailureKind.AUTHENTICATION
             status == "429" || listOf("quota", "resource_exhausted", "rate limit", "too many requests").any { it in details } ->
                 GeminiFailureKind.QUOTA
-            chain.any { it is UnknownHostException || it is SocketException || it is IOException } ||
-                listOf("unable to resolve host", "failed to connect", "network is unreachable", "no internet").any { it in details } ->
-                GeminiFailureKind.NETWORK
-            status == "408" || chain.any { it is TimeoutException } ||
+            status == "408" || chain.any { it is TimeoutException || it is SocketTimeoutException } ||
                 listOf("timed out", "timeout", "deadline exceeded").any { it in details } ->
                 GeminiFailureKind.TIMEOUT
+            chain.any { it is UnknownHostException || (it is SocketException && it !is SocketTimeoutException) || (it is IOException && it !is SocketTimeoutException) } ||
+                listOf("unable to resolve host", "failed to connect", "network is unreachable", "no internet").any { it in details } ->
+                GeminiFailureKind.NETWORK
             status in setOf("500", "502", "503", "504") ||
                 listOf("service unavailable", "overloaded", "internal server error", "high demand").any { it in details } ->
                 GeminiFailureKind.SERVER
