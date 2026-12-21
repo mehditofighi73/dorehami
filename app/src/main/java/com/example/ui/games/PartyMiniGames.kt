@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,11 +66,11 @@ fun MemoryMatchGame(
 ) {
     BackHandler { onBack() }
     val palette = PatooghColors.current
-    var cards by remember { mutableStateOf(memoryDeck()) }
-    var openCards by remember { mutableStateOf(emptyList<Int>()) }
-    var matchedCards by remember { mutableStateOf(emptySet<Int>()) }
-    var activePlayer by remember { mutableIntStateOf(0) }
-    var roundScores by remember { mutableStateOf(players.associate { it.id to 0 }) }
+    var cards by rememberSaveable { mutableStateOf(memoryDeck()) }
+    var openCards by rememberSaveable { mutableStateOf(emptyList<Int>()) }
+    var matchedCards by rememberSaveable { mutableStateOf(emptySet<Int>()) }
+    var activePlayer by rememberSaveable { mutableIntStateOf(0) }
+    var roundScores by rememberSaveable { mutableStateOf(players.associate { it.id to 0 }) }
     val hasEnded = matchedCards.size == cards.size
 
     LaunchedEffect(openCards) {
@@ -215,14 +216,14 @@ fun SoundGuessGame(
 ) {
     BackHandler { onBack() }
     val palette = PatooghColors.current
-    var round by remember { mutableIntStateOf(1) }
+    var round by rememberSaveable { mutableIntStateOf(1) }
     var activePlayer by remember { mutableIntStateOf(0) }
-    var target by remember { mutableStateOf(PartyContent.soundPatterns.items.random()) }
-    var options by remember { mutableStateOf(PartyContent.soundPatterns.items.shuffled()) }
+    var target by rememberSaveable { mutableStateOf(PartyContent.soundPatterns.items.random()) }
+    var options by rememberSaveable { mutableStateOf(PartyContent.soundPatterns.items.shuffled()) }
     var roundScores by remember { mutableStateOf(players.associate { it.id to 0 }) }
-    var answered by remember { mutableStateOf(false) }
-    var lastAnswerWasCorrect by remember { mutableStateOf(false) }
-    var hasPlayed by remember { mutableStateOf(false) }
+    var answered by rememberSaveable { mutableStateOf(false) }
+    var lastAnswerWasCorrect by rememberSaveable { mutableStateOf(false) }
+    var hasPlayed by rememberSaveable { mutableStateOf(false) }
     val complete = round > players.size
 
     fun nextRound() {
