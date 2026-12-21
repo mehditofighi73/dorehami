@@ -87,12 +87,12 @@ fun UninvitedGuestGame(
     val accent = GameId.UNINVITED_GUEST.accentColor
 
     var roundSeed by rememberSaveable { mutableIntStateOf(0) }
-    val location = remember(roundSeed) { drawLocation() }
-    val guestIndex = remember(roundSeed, players.size) {
+    val location = rememberSaveable(roundSeed) { drawLocation() }
+    val guestIndex = rememberSaveable(roundSeed, players.size) {
         players.indices.random()
     }
     val guestPlayer = players[guestIndex]
-    val guessOptions = remember(roundSeed, location.name) {
+    val guessOptions = rememberSaveable(roundSeed, location.name) {
         val others = LocationsBank.items.map { it.name }.filter { it != location.name }.shuffled().take(7)
         (others + location.name).shuffled()
     }
@@ -101,11 +101,11 @@ fun UninvitedGuestGame(
     var currentRevealIdx by rememberSaveable(roundSeed) { mutableIntStateOf(0) }
     var secondsLeft by rememberSaveable(roundSeed) { mutableIntStateOf(300) } // 5 minutes
     var timerRunning by rememberSaveable(roundSeed) { mutableStateOf(true) }
-    var votedPlayerId by remember(roundSeed) { mutableStateOf<String?>(null) }
+    var votedPlayerId by rememberSaveable(roundSeed) { mutableStateOf<String?>(null) }
     var guestCaught by rememberSaveable(roundSeed) { mutableStateOf(false) }
     var guestGuessedRight by rememberSaveable(roundSeed) { mutableStateOf(false) }
-    var guestPickedPlace by remember(roundSeed) { mutableStateOf<String?>(null) }
-    var loserId by remember(roundSeed) { mutableStateOf<String?>(null) }
+    var guestPickedPlace by rememberSaveable(roundSeed) { mutableStateOf<String?>(null) }
+    var loserId by rememberSaveable(roundSeed) { mutableStateOf<String?>(null) }
     var resultMessage by rememberSaveable(roundSeed) { mutableStateOf("") }
 
     LaunchedEffect(phase, timerRunning, secondsLeft) {
