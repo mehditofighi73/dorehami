@@ -96,15 +96,15 @@ fun ShahDozdVazirGame(
 
     var phase by rememberSaveable { mutableStateOf(ShahPhase.DEAL) }
     var roundNumber by rememberSaveable { mutableIntStateOf(1) }
-    var roleMap by remember { mutableStateOf(assignShahRoles(players)) }
+    var roleMap by rememberSaveable { mutableStateOf(assignShahRoles(players)) }
     var dealIndex by rememberSaveable { mutableIntStateOf(0) }
     var shahRevealed by rememberSaveable { mutableStateOf(false) }
     var vazirRevealed by rememberSaveable { mutableStateOf(false) }
     var secondsLeft by rememberSaveable { mutableIntStateOf(45) }
-    var currentQuestion by remember { mutableStateOf(TraditionalGamesBank.vazirQuestions.random()) }
-    var accusedPlayerId by remember { mutableStateOf<String?>(null) }
+    var currentQuestion by rememberSaveable { mutableStateOf(TraditionalGamesBank.vazirQuestions.random()) }
+    var accusedPlayerId by rememberSaveable { mutableStateOf<String?>(null) }
     var vazirCaughtThief by rememberSaveable { mutableStateOf(false) }
-    var selectedDecree by remember { mutableStateOf(TraditionalGamesBank.royalDecrees.random()) }
+    var selectedDecree by rememberSaveable { mutableStateOf(TraditionalGamesBank.royalDecrees.random()) }
     var scoresApplied by rememberSaveable { mutableStateOf(false) }
 
     val shahPlayer = remember(roleMap, players) { players.find { roleMap[it.id] == ShahRole.SHAH } }
