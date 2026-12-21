@@ -71,7 +71,7 @@ private data class StoryLine(
     val words: List<String>,
     val text: String,
     val stars: Int,
-)
+) : java.io.Serializable
 
 @Composable
 fun NaqqaliGame(
@@ -92,15 +92,15 @@ fun NaqqaliGame(
     val accent = GameId.NAQQALI.accentColor
 
     var roundSeed by rememberSaveable { mutableIntStateOf(0) }
-    val opening = remember(roundSeed) { drawOpening() }
+    val opening = rememberSaveable(roundSeed) { drawOpening() }
     var playerIdx by rememberSaveable(roundSeed) { mutableIntStateOf(0) }
-    var words by remember(roundSeed) { mutableStateOf(drawThreeWords()) }
+    var words by rememberSaveable(roundSeed) { mutableStateOf(drawThreeWords()) }
     var rerollUsed by rememberSaveable(roundSeed) { mutableStateOf(false) }
     var lineDraft by rememberSaveable(roundSeed) { mutableStateOf("") }
     var secondsLeft by rememberSaveable(roundSeed) { mutableIntStateOf(20) }
     var timerRunning by rememberSaveable(roundSeed) { mutableStateOf(false) }
     var phase by rememberSaveable(roundSeed) { mutableStateOf(NaqqaliPhase.TELLING) }
-    val storyLines = remember(roundSeed) { mutableStateListOf<StoryLine>() }
+    val storyLines = rememberSaveable(roundSeed, saver = serializableSnapshotStateListSaver<StoryLine>()) { mutableStateListOf<StoryLine>() }
 
     LaunchedEffect(phase, timerRunning, secondsLeft) {
         if (phase == NaqqaliPhase.TELLING && timerRunning && secondsLeft > 0) {
