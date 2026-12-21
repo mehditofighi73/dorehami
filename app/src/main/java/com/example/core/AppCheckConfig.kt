@@ -61,6 +61,6 @@ fun configureAppCheck(context: Context, intent: Intent?) {
             Log.i(TAG, "RECAPTCHA_APP_CHECK_PROVIDER_INSTALLED")
         }
     } catch (e: Exception) {
-        Log.e(TAG, "APPCHECK_INIT_FAILED: exceptionType=${e.javaClass.simpleName}", e)
+        Log.e(TAG, "APPCHECK_INIT_FAILED: exceptionType=${e.javaClass.simpleName}")
     }
 }
