@@ -40,3 +40,25 @@ internal val stringIntSnapshotStateMapSaver: Saver<
         }
     },
 )
+
+/** Persist category-indexed scoring maps used by the explosive name-and-family game. */
+internal val intIntSnapshotStateMapSaver: Saver<
+    SnapshotStateMap<Int, Int>,
+    ArrayList<Int>,
+> = Saver(
+    save = { state ->
+        ArrayList<Int>(state.size * 2).apply {
+            state.forEach { (key, value) ->
+                add(key)
+                add(value)
+            }
+        }
+    },
+    restore = { saved ->
+        mutableStateMapOf<Int, Int>().apply {
+            saved.chunked(2).forEach { pair ->
+                if (pair.size == 2) put(pair[0], pair[1])
+            }
+        }
+    },
+)
