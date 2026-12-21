@@ -9,12 +9,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: pr-checks-${{ github.event.pull_request.number }}
+  group: pr-checks-\${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
   unit-tests:
-    name: Android unit tests
+    name: Android unit tests and debug build
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -32,14 +32,17 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android 17 preview SDK
+      - name: Install stable Android 17 SDK
         run: |
-          yes | sdkmanager --licenses --channel=3 >/dev/null 2>&1 || true
-          sdkmanager --channel=3 "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
-          test -d "$ANDROID_HOME/platforms/android-37.0"
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+          test -d "$ANDROID_HOME/platforms/android-37"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate app version against README
+        run: bash scripts/check-version.sh
 
       - name: Provide non-production Firebase config for unit-test compilation
         run: |
@@ -70,7 +73,7 @@ jobs:
           }
           JSON
 
-      - name: Run unit tests
+      - name: Run unit tests and assemble debug APK
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon testDebugUnitTest
+          ./gradlew --no-daemon testDebugUnitTest assembleDebug
