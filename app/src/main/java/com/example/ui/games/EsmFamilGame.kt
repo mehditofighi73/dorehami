@@ -112,7 +112,7 @@ fun EsmFamilGame(
     // playerId -> (categoryIdx -> score: 0, 5, or 10)
     var currentScoreIdx by rememberSaveable(roundSeed) { mutableIntStateOf(0) }
     val roundScores = rememberSaveable(roundSeed, saver = stringIntSnapshotStateMapSaver) { mutableStateMapOf<String, Int>() }
-    val catPoints = remember(roundSeed, currentScoreIdx) {
+    val catPoints = rememberSaveable(roundSeed, currentScoreIdx, saver = intIntSnapshotStateMapSaver) {
         mutableStateMapOf<Int, Int>().apply {
             categories.indices.forEach { put(it, 0) }
         }
