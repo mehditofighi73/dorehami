@@ -92,7 +92,7 @@ private data class PlayedStoneLog(
     val styleLabel: String,
     val outcome: CardOutcome,
     val points: Int,
-)
+) : java.io.Serializable
 
 private fun pickEffectiveStyle(mode: HaftSangMode, stoneIndex: Int): String = when (mode) {
     HaftSangMode.PANTOMIME -> "پانتومیمِ خالص 🎭"
@@ -131,10 +131,10 @@ fun HaftSangGame(
     var phase by rememberSaveable { mutableStateOf(HaftSangPhase.SETUP) }
     var team1Name by rememberSaveable { mutableStateOf("تیم فیروزه") }
     var team2Name by rememberSaveable { mutableStateOf("تیم زعفران") }
-    var team1Members by remember {
+    var team1Members by rememberSaveable {
         mutableStateOf(players.filterIndexed { i, _ -> i % 2 == 0 }.map { it.id })
     }
-    var team2Members by remember {
+    var team2Members by rememberSaveable {
         mutableStateOf(players.filterIndexed { i, _ -> i % 2 == 1 }.map { it.id })
     }
     var mode by rememberSaveable { mutableStateOf(HaftSangMode.MIXED) }
@@ -149,18 +149,18 @@ fun HaftSangGame(
     var team2Score by rememberSaveable { mutableIntStateOf(0) }
     var team1ActorIdx by rememberSaveable { mutableIntStateOf(0) }
     var team2ActorIdx by rememberSaveable { mutableIntStateOf(0) }
-    val actorHits = remember { mutableStateMapOf<String, Int>() }
+    val actorHits = rememberSaveable(saver = stringIntSnapshotStateMapSaver) { mutableStateMapOf<String, Int>() }
     var savedToLeaderboard by rememberSaveable { mutableStateOf(false) }
 
     // Turn state
     var stonesDown by rememberSaveable { mutableIntStateOf(0) } // 0..7
-    var currentCard by remember { mutableStateOf(drawCard()) }
-    var currentTwist by remember { mutableStateOf(drawTwist()) }
+    var currentCard by rememberSaveable { mutableStateOf(drawCard()) }
+    var currentTwist by rememberSaveable { mutableStateOf(drawTwist()) }
     var secondsLeft by rememberSaveable { mutableIntStateOf(turnDurationSec) }
     var isPaused by rememberSaveable { mutableStateOf(false) }
     var passesLeft by rememberSaveable { mutableIntStateOf(2) }
     var seenFreshCount by rememberSaveable { mutableIntStateOf(freshCardCount) }
-    val turnLog = remember { mutableStateListOf<PlayedStoneLog>() }
+    val turnLog = rememberSaveable(saver = serializableSnapshotStateListSaver<PlayedStoneLog>()) { mutableStateListOf<PlayedStoneLog>() }
 
     // Keep fresh Gemini card immediately usable
     LaunchedEffect(freshCardCount) {
