@@ -149,7 +149,7 @@ class LocalStorage(context: Context) {
     }
 
     fun loadMatchHistory(): List<MatchRecord> {
-        val raw = prefs.getString(KEY_HISTORY, null) ?: return emptyList()
+        val raw = prefs.getString(KEY_MATCH_HISTORY, null) ?: return emptyList()
         return try {
             val arr = JSONArray(raw)
             (0 until arr.length()).mapNotNull { i ->
@@ -182,7 +182,7 @@ class LocalStorage(context: Context) {
                 }
             )
         }
-        prefs.edit().putString(KEY_HISTORY, arr.toString()).apply()
+        prefs.edit().putString(KEY_MATCH_HISTORY, arr.toString()).apply()
     }
 
     private fun defaultPlayers(): List<Player> = listOf(
