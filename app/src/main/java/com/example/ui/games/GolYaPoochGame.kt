@@ -93,10 +93,10 @@ fun GolYaPoochGame(
     val accent = GameId.GOL_YA_POOCH.accentColor
 
     var phase by rememberSaveable { mutableStateOf(GolPhase.SETUP) }
-    var team1Members by remember {
+    var team1Members by rememberSaveable {
         mutableStateOf(players.filterIndexed { i, _ -> i % 2 == 0 }.map { it.id })
     }
-    var team2Members by remember {
+    var team2Members by rememberSaveable {
         mutableStateOf(players.filterIndexed { i, _ -> i % 2 == 1 }.map { it.id })
     }
     var targetScore by rememberSaveable { mutableIntStateOf(9) }
@@ -105,7 +105,7 @@ fun GolYaPoochGame(
     var hostTeam by rememberSaveable { mutableIntStateOf(1) } // 1 or 2
     var isShahGol by rememberSaveable { mutableStateOf(false) }
     var secretHandIndex by rememberSaveable { mutableIntStateOf(0) }
-    var revealedEmpty by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    var revealedEmpty by rememberSaveable { mutableStateOf<Set<Int>>(emptySet()) }
     var guessAction by rememberSaveable { mutableStateOf(GuessAction.EMPTY_CALL) }
     var secondsLeft by rememberSaveable { mutableIntStateOf(45) }
     var isPaused by rememberSaveable { mutableStateOf(false) }
