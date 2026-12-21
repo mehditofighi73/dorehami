@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -76,6 +77,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun PatooghApp(vm: PatooghViewModel) {
     val state by vm.uiState.collectAsStateWithLifecycle()
+    val saveableStateHolder = rememberSaveableStateHolder()
 
     BackHandler(enabled = state.screen !is AppScreen.Home) {
         vm.navigateBack()
@@ -99,6 +101,7 @@ private fun PatooghApp(vm: PatooghViewModel) {
                     },
                     label = "screen_transition",
                 ) { screen ->
+                    saveableStateHolder.SaveableStateProvider(key = screen.toString()) {
                     when (screen) {
                         is AppScreen.Home -> HomeScreen(
                             players = state.players,
@@ -392,6 +395,7 @@ private fun PatooghApp(vm: PatooghViewModel) {
                                 onAddScore = vm::addScore,
                             )
                         }
+                    }
                     }
                 }
             }
