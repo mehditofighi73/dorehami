@@ -34,6 +34,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -83,10 +84,10 @@ fun TaarofBattleGame(
     val palette = PatooghColors.current
     val accent = GameId.TAAROF_BATTLE.accentColor
 
-    var roundSeed by remember { mutableIntStateOf(0) }
+    var roundSeed by rememberSaveable { mutableIntStateOf(0) }
     var scenario by remember(roundSeed) { mutableStateOf(drawScenario()) }
-    var phase by remember(roundSeed) { mutableStateOf(TaarofPhase.SETUP) }
-    var seenFreshCount by remember { mutableIntStateOf(freshCardCount) }
+    var phase by rememberSaveable(roundSeed) { mutableStateOf(TaarofPhase.SETUP) }
+    var seenFreshCount by rememberSaveable { mutableIntStateOf(freshCardCount) }
 
     LaunchedEffect(freshCardCount, phase) {
         if (freshCardCount > seenFreshCount) {
@@ -100,19 +101,19 @@ fun TaarofBattleGame(
         }
     }
 
-    var p1Id by remember { mutableStateOf(players.getOrNull(0)?.id) }
-    var p2Id by remember { mutableStateOf(players.getOrNull(1)?.id ?: players.getOrNull(0)?.id) }
+    var p1Id by rememberSaveable { mutableStateOf(players.getOrNull(0)?.id) }
+    var p2Id by rememberSaveable { mutableStateOf(players.getOrNull(1)?.id ?: players.getOrNull(0)?.id) }
     val p1 = players.find { it.id == p1Id } ?: players[0]
     val p2 = players.find { it.id == p2Id } ?: players.getOrElse(1) { players[0] }
 
-    var activePlayer by remember(roundSeed) { mutableIntStateOf(1) } // 1 or 2
-    var turnSeconds by remember(roundSeed) { mutableIntStateOf(4) }
-    var volleyCount by remember(roundSeed) { mutableIntStateOf(0) }
-    var meterValue by remember(roundSeed) { mutableFloatStateOf(0.5f) } // 0 = p2 leads, 1 = p1 leads
+    var activePlayer by rememberSaveable(roundSeed) { mutableIntStateOf(1) } // 1 or 2
+    var turnSeconds by rememberSaveable(roundSeed) { mutableIntStateOf(4) }
+    var volleyCount by rememberSaveable(roundSeed) { mutableIntStateOf(0) }
+    var meterValue by rememberSaveable(roundSeed) { mutableFloatStateOf(0.5f) } // 0 = p2 leads, 1 = p1 leads
     val animatedMeter by animateFloatAsState(meterValue, animationSpec = spring(), label = "meter")
     var winnerId by remember(roundSeed) { mutableStateOf<String?>(null) }
     var loserId by remember(roundSeed) { mutableStateOf<String?>(null) }
-    var reasonText by remember(roundSeed) { mutableStateOf("") }
+    var reasonText by rememberSaveable(roundSeed) { mutableStateOf("") }
 
     LaunchedEffect(phase, activePlayer, turnSeconds) {
         if (phase == TaarofPhase.BATTLE && turnSeconds > 0) {
