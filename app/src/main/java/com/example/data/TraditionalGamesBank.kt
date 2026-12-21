@@ -4,13 +4,13 @@ data class TwentyQItem(
     val answer: String,
     val category: String,
     val hints: List<String>,
-)
+) : java.io.Serializable
 
 data class ChistanItem(
     val riddle: String,
     val answer: String,
     val hint: String,
-)
+) : java.io.Serializable
 
 enum class ShahRole(
     val title: String,
