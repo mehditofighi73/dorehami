@@ -85,7 +85,13 @@ fun EsmFamilGame(
     var roundSeed by remember { mutableIntStateOf(0) }
     var chosenDuration by remember { mutableIntStateOf(90) }
     var letter by remember(roundSeed) { mutableStateOf(drawLetter()) }
-    var categories by remember(roundSeed) { mutableStateOf(EsmFamilBank.drawSixMixedCategories()) }
+    var categories by remember(roundSeed) {
+        mutableStateOf(
+            freshCrazyCategories?.takeIf { it.size >= 3 }?.let { aiCats ->
+                (EsmFamilBank.classicCategories.shuffled().take(3) + aiCats.take(3)).shuffled()
+            } ?: EsmFamilBank.drawSixMixedCategories()
+        )
+    }
     var phase by remember(roundSeed) { mutableStateOf(EsmFamilPhase.READY) }
     var seenCrazyCount by remember { mutableIntStateOf(freshCrazyCount) }
 
