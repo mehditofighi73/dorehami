@@ -77,13 +77,12 @@ jobs:
           echo "KEY_PASSWORD=$KEY_PASSWORD_SECRET" >> "$GITHUB_ENV"
           keytool -list -keystore app/my-upload-key.jks -storepass "$STORE_PASSWORD_SECRET" -alias upload >/dev/null
 
-      - name: Validate release App Check configuration
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Validate App Check configuration
         env:
           RECAPTCHA_SITE_KEY: ${{ secrets.RECAPTCHA_SITE_KEY }}
         run: |
           if [ -z "$RECAPTCHA_SITE_KEY" ]; then
-            echo "::error::Missing RECAPTCHA_SITE_KEY repository secret. Configure the reCAPTCHA Enterprise site key in GitHub Actions before publishing a release."
+            echo "::error::Missing RECAPTCHA_SITE_KEY repository secret. Add the reCAPTCHA Enterprise site key in GitHub Actions before building a release APK."
             exit 1
           fi
 
