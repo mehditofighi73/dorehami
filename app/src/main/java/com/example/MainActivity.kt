@@ -77,6 +77,10 @@ class MainActivity : ComponentActivity() {
 private fun PatooghApp(vm: PatooghViewModel) {
     val state by vm.uiState.collectAsStateWithLifecycle()
 
+    BackHandler(enabled = state.screen !is AppScreen.Home) {
+        vm.navigateBack()
+    }
+
     PatooghTheme(mode = state.settings.themeMode, textScale = state.settings.textScale) {
         EslimiBackground {
             Box(

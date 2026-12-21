@@ -2,6 +2,7 @@ package com.example
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.example.core.AiCardResult
 import com.example.core.GeminiCardGenerator
@@ -41,6 +42,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
 
 sealed interface AppScreen {
     data object Home : AppScreen
@@ -76,7 +79,90 @@ data class PatooghUiState(
     val matchHistory: List<MatchRecord> = emptyList(),
 )
 
-class PatooghViewModel(application: Application) : AndroidViewModel(application) {
+private const val NAVIGATION_STACK_KEY = "patoogh_navigation_stack"
+
+internal class AppNavigationStack(initialScreens: List<AppScreen> = listOf(AppScreen.Home)) {
+    private val entries = (initialScreens.ifEmpty { listOf(AppScreen.Home) }).toMutableList()
+
+    val current: AppScreen
+        get() = entries.last()
+
+    fun push(screen: AppScreen) {
+        if (entries.lastOrNull() != screen) entries += screen
+    }
+
+    fun pop(): AppScreen {
+        if (entries.size > 1) entries.removeAt(entries.lastIndex)
+        return current
+    }
+
+    fun snapshot(): List<AppScreen> = entries.toList()
+}
+
+internal fun encodeAppNavigationStack(screens: List<AppScreen>): String =
+    JSONArray().apply {
+        screens.forEach { screen ->
+            val item = when (screen) {
+                is AppScreen.Home -> JSONObject().put("type", "home")
+                is AppScreen.Players -> JSONObject().put("type", "players")
+                is AppScreen.NightReport -> JSONObject().put("type", "night_report")
+                is AppScreen.PartyHost -> JSONObject().put("type", "party_host")
+                is AppScreen.PenaltyWheel -> JSONObject()
+                    .put("type", "penalty_wheel")
+                    .put("suggestedLoserId", screen.suggestedLoserId)
+                is AppScreen.Rules -> JSONObject()
+                    .put("type", "rules")
+                    .put("gameId", screen.gameId.name)
+                is AppScreen.Playing -> JSONObject()
+                    .put("type", "playing")
+                    .put("gameId", screen.gameId.name)
+            }
+            put(item)
+        }
+    }.toString()
+
+internal fun decodeAppNavigationStack(encoded: String?): List<AppScreen> {
+    if (encoded.isNullOrBlank()) return listOf(AppScreen.Home)
+    val decoded = runCatching {
+        val json = JSONArray(encoded)
+        buildList {
+            for (index in 0 until json.length()) {
+                val item = json.optJSONObject(index) ?: continue
+                val screen = when (item.optString("type")) {
+                    "home" -> AppScreen.Home
+                    "players" -> AppScreen.Players
+                    "night_report" -> AppScreen.NightReport
+                    "party_host" -> AppScreen.PartyHost
+                    "penalty_wheel" -> AppScreen.PenaltyWheel(
+                        item.optString("suggestedLoserId").takeIf { it.isNotBlank() }
+                    )
+                    "rules" -> runCatching {
+                        AppScreen.Rules(GameId.valueOf(item.optString("gameId")))
+                    }.getOrNull()
+                    "playing" -> runCatching {
+                        AppScreen.Playing(GameId.valueOf(item.optString("gameId")))
+                    }.getOrNull()
+                    else -> null
+                }
+                if (screen != null) add(screen)
+            }
+        }
+    }.getOrDefault(emptyList())
+
+    return when {
+        decoded.isEmpty() -> listOf(AppScreen.Home)
+        decoded.first() == AppScreen.Home -> decoded
+        else -> listOf(AppScreen.Home) + decoded
+    }
+}
+
+class PatooghViewModel(
+    application: Application,
+    private val savedStateHandle: SavedStateHandle,
+) : AndroidViewModel(application) {
+    private val navigation = AppNavigationStack(
+        decodeAppNavigationStack(savedStateHandle.get<String>(NAVIGATION_STACK_KEY))
+    )
     private val storage = LocalStorage(application)
     val sound = SoundEngine(application)
     private val gemini = GeminiCardGenerator()
@@ -97,6 +183,7 @@ class PatooghViewModel(application: Application) : AndroidViewModel(application)
 
     private val _uiState = MutableStateFlow(
         PatooghUiState(
+            screen = navigation.current,
             players = storage.loadPlayers(),
             settings = storage.loadSettings(),
             matchHistory = storage.loadMatchHistory(),
@@ -111,8 +198,11 @@ class PatooghViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun navigateTo(screen: AppScreen) {
+        navigation.push(screen)
+        savedStateHandle[NAVIGATION_STACK_KEY] = encodeAppNavigationStack(navigation.snapshot())
         sound.playTombak()
-        val line = when (screen) {
+        val target = navigation.current
+        val line = when (target) {
             is AppScreen.Home -> NaqqalComments.pickHomeGreeting()
             is AppScreen.PenaltyWheel -> NaqqalComments.pickPenaltyLine()
             is AppScreen.Playing -> NaqqalComments.pickRoundStart()
@@ -120,7 +210,7 @@ class PatooghViewModel(application: Application) : AndroidViewModel(application)
         }
         _uiState.update {
             it.copy(
-                screen = screen,
+                screen = target,
                 naqqalLine = line,
                 geminiStatus = GeminiStatus.Idle
             )
@@ -128,11 +218,15 @@ class PatooghViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun navigateBack() {
-        val current = _uiState.value.screen
-        when (current) {
-            is AppScreen.Home -> Unit
-            is AppScreen.Playing -> navigateTo(AppScreen.Rules(current.gameId))
-            else -> navigateTo(AppScreen.Home)
+        if (navigation.current is AppScreen.Home) return
+        val previous = navigation.pop()
+        savedStateHandle[NAVIGATION_STACK_KEY] = encodeAppNavigationStack(navigation.snapshot())
+        sound.playTick()
+        _uiState.update {
+            it.copy(
+                screen = previous,
+                geminiStatus = GeminiStatus.Idle,
+            )
         }
     }
 
