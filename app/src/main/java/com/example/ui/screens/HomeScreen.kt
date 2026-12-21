@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.AlertDialog
@@ -77,6 +78,7 @@ fun HomeScreen(
     onToggleVibration: () -> Unit,
     onOpenPlayers: () -> Unit,
     onOpenPartyHost: () -> Unit,
+    onOpenNightReport: () -> Unit,
     onOpenPenaltyWheel: () -> Unit,
     onSelectGame: (GameId) -> Unit,
     modifier: Modifier = Modifier,
@@ -255,6 +257,37 @@ fun HomeScreen(
                                 color = palette.primaryLight,
                             )
                         }
+                    }
+                }
+            }
+
+            item {
+                Surface(
+                    onClick = onOpenNightReport,
+                    shape = RoundedCornerShape(18.dp),
+                    color = palette.secondary.copy(alpha = 0.15f),
+                    border = BorderStroke(1.dp, palette.secondaryLight.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home_night_report_button"),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.EmojiEvents,
+                            contentDescription = "کارنامه‌ی امشب",
+                            tint = palette.secondaryLight,
+                            modifier = Modifier.size(21.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "کارنامه‌ی امشب",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = palette.secondaryLight,
+                        )
                     }
                 }
             }
