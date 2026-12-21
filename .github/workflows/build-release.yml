@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - fix/game-domain-state-restoration
+      - main
     tags:
       - "v*"
 
