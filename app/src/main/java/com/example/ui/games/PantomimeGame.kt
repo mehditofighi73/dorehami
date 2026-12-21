@@ -31,6 +31,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -82,15 +83,15 @@ fun PantomimeGame(
     val team1Players = players.filterIndexed { index, _ -> index % 2 == 0 }
     val team2Players = players.filterIndexed { index, _ -> index % 2 == 1 }
 
-    var team1Score by remember { mutableIntStateOf(0) }
-    var team2Score by remember { mutableIntStateOf(0) }
-    var activeTeam by remember { mutableIntStateOf(1) }
-    var phase by remember { mutableStateOf(PantoPhase.READY) }
+    var team1Score by rememberSaveable { mutableIntStateOf(0) }
+    var team2Score by rememberSaveable { mutableIntStateOf(0) }
+    var activeTeam by rememberSaveable { mutableIntStateOf(1) }
+    var phase by rememberSaveable { mutableStateOf(PantoPhase.READY) }
     var currentPhrase by remember { mutableStateOf(drawProverb()) }
-    var seenFreshCount by remember { mutableIntStateOf(freshCardCount) }
-    var secondsLeft by remember { mutableIntStateOf(60) }
-    var passesLeft by remember { mutableIntStateOf(2) }
-    var lastResult by remember { mutableStateOf("") }
+    var seenFreshCount by rememberSaveable { mutableIntStateOf(freshCardCount) }
+    var secondsLeft by rememberSaveable { mutableIntStateOf(60) }
+    var passesLeft by rememberSaveable { mutableIntStateOf(2) }
+    var lastResult by rememberSaveable { mutableStateOf("") }
 
     LaunchedEffect(freshCardCount, phase) {
         if (freshCardCount > seenFreshCount) {
