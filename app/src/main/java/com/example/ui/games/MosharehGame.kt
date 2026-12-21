@@ -78,7 +78,7 @@ fun MosharehGame(
     val team1Players = players.filterIndexed { index, _ -> index % 2 == 0 }
     val team2Players = players.filterIndexed { index, _ -> index % 2 == 1 }
 
-    var starter by remember { mutableStateOf(MosharehBank.starterCouplets.random()) }
+    var starter by rememberSaveable { mutableStateOf(MosharehBank.starterCouplets.random()) }
     var currentLetter by rememberSaveable { mutableStateOf(starter.second) }
     var activeTeam by rememberSaveable { mutableIntStateOf(1) } // 1 or 2
     var team1Lives by rememberSaveable { mutableIntStateOf(3) }
@@ -88,7 +88,7 @@ fun MosharehGame(
     var secondsLeft by rememberSaveable { mutableIntStateOf(20) }
     var isRunning by rememberSaveable { mutableStateOf(true) }
     var showObjectionDialog by rememberSaveable { mutableStateOf(false) }
-    var winnerTeam by remember { mutableStateOf<Int?>(null) }
+    var winnerTeam by rememberSaveable { mutableStateOf<Int?>(null) }
 
     fun loseHeart(team: Int) {
         sound.playBuzz()
