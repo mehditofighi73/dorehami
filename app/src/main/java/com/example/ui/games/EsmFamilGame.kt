@@ -20,6 +20,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import com.example.GeminiStatus
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Button
@@ -63,6 +66,10 @@ private enum class EsmFamilPhase { READY, PLAYING, SCORING, RESULT }
 fun EsmFamilGame(
     players: List<Player>,
     drawLetter: () -> String,
+    geminiStatus: GeminiStatus,
+    freshCrazyCategories: List<String>?,
+    freshCrazyCount: Int,
+    onGenerateCrazyCategories: () -> Unit,
     sound: SoundEngine,
     themeMode: AppThemeMode,
     soundEnabled: Boolean,
@@ -80,6 +87,18 @@ fun EsmFamilGame(
     var letter by remember(roundSeed) { mutableStateOf(drawLetter()) }
     var categories by remember(roundSeed) { mutableStateOf(EsmFamilBank.drawSixMixedCategories()) }
     var phase by remember(roundSeed) { mutableStateOf(EsmFamilPhase.READY) }
+    var seenCrazyCount by remember { mutableIntStateOf(freshCrazyCount) }
+
+    LaunchedEffect(freshCrazyCount) {
+        if (freshCrazyCount > seenCrazyCount) {
+            seenCrazyCount = freshCrazyCount
+            val aiCats = freshCrazyCategories
+            if (!aiCats.isNullOrEmpty() && phase == EsmFamilPhase.READY) {
+                val classics = EsmFamilBank.classicCategories.shuffled().take(3)
+                categories = (classics + aiCats).shuffled()
+            }
+        }
+    }
     var secondsLeft by remember(roundSeed, chosenDuration) { mutableIntStateOf(chosenDuration) }
     var stoppedByWhistle by remember(roundSeed) { mutableStateOf(false) }
 
@@ -167,6 +186,57 @@ fun EsmFamilGame(
                         OutlinedButton(onClick = { categories = EsmFamilBank.drawSixMixedCategories(); sound.playTick() }) {
                             Text("دسته‌های تازه")
                         }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = palette.surface,
+                        border = BorderStroke(1.5.dp, accent.copy(alpha = 0.6f)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text("۶ دسته‌ی این دور (۳ تاش دیوانه‌ست!):", style = MaterialTheme.typography.titleMedium, color = palette.primaryLight)
+                            categories.forEachIndexed { idx, cat ->
+                                Text(
+                                    text = "${(idx + 1).toFa()}. $cat",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = palette.textPrimary,
+                                )
+                            }
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = onGenerateCrazyCategories,
+                        enabled = geminiStatus !is GeminiStatus.Loading,
+                        border = BorderStroke(1.5.dp, palette.secondaryLight.copy(alpha = 0.7f)),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .testTag("esmfamil_gemini_categories_button"),
+                    ) {
+                        if (geminiStatus is GeminiStatus.Loading) {
+                            CircularProgressIndicator(
+                                color = palette.secondaryLight,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text("در حال ساخت ۳ دسته‌ی دیوانه...", color = palette.secondaryLight)
+                        } else {
+                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = palette.secondaryLight)
+                            Spacer(Modifier.width(6.dp))
+                            Text("۳ دسته‌ی دیوانه با Gemini (اختیاری)", color = palette.secondaryLight)
+                        }
+                    }
+                    when (geminiStatus) {
+                        is GeminiStatus.Success -> Text(geminiStatus.message, color = palette.success, style = MaterialTheme.typography.bodyMedium)
+                        is GeminiStatus.Error -> Text(geminiStatus.message, color = palette.primaryLight, style = MaterialTheme.typography.bodyMedium)
+                        else -> Unit
                     }
 
                     Surface(
