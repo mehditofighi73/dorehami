@@ -217,10 +217,10 @@ fun SoundGuessGame(
     BackHandler { onBack() }
     val palette = PatooghColors.current
     var round by rememberSaveable { mutableIntStateOf(1) }
-    var activePlayer by remember { mutableIntStateOf(0) }
+    var activePlayer by rememberSaveable { mutableIntStateOf(0) }
     var target by rememberSaveable { mutableStateOf(PartyContent.soundPatterns.items.random()) }
     var options by rememberSaveable { mutableStateOf(PartyContent.soundPatterns.items.shuffled()) }
-    var roundScores by remember { mutableStateOf(players.associate { it.id to 0 }) }
+    var roundScores by rememberSaveable { mutableStateOf(players.associate { it.id to 0 }) }
     var answered by rememberSaveable { mutableStateOf(false) }
     var lastAnswerWasCorrect by rememberSaveable { mutableStateOf(false) }
     var hasPlayed by rememberSaveable { mutableStateOf(false) }
