@@ -14,6 +14,7 @@ private const val TAG = "AppCheckInit"
 private const val DEBUG_TOKEN_EXTRA = "FIREBASE_APPCHECK_DEBUG_TOKEN"
 private const val DEBUG_STORE_PREFIX = "com.google.firebase.appcheck.debug.store."
 private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_SECRET"
+private const val RECAPTCHA_SITE_KEY_RES = "recaptcha_site_key"
 
 fun configureAppCheck(context: Context, intent: Intent?) {
     try {
@@ -45,14 +46,17 @@ fun configureAppCheck(context: Context, intent: Intent?) {
             )
             Log.d(TAG, "DebugAppCheckProviderFactory installed.")
         } else {
-            val siteKey = BuildConfig.RECAPTCHA_SITE_KEY
-            if (siteKey.isBlank()) {
-                Log.e(
-                    TAG,
-                    "APPCHECK_CONFIG_MISSING: RECAPTCHA_SITE_KEY is empty. " +
-                        "Set the Gradle property or environment variable before building the release APK."
-                )
-                return
+            val resId = context.resources.getIdentifier(
+                RECAPTCHA_SITE_KEY_RES,
+                "string",
+                context.packageName
+            )
+            check(resId != 0) {
+                "recaptcha_site_key resource not found. Check firebase_applet_config.xml."
+            }
+            val siteKey = context.getString(resId)
+            check(siteKey.isNotBlank()) {
+                "recaptcha_site_key resource is blank. Check firebase_applet_config.xml."
             }
 
             FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
