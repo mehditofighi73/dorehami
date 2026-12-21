@@ -41,6 +41,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -91,26 +92,26 @@ fun GolYaPoochGame(
     val palette = PatooghColors.current
     val accent = GameId.GOL_YA_POOCH.accentColor
 
-    var phase by remember { mutableStateOf(GolPhase.SETUP) }
+    var phase by rememberSaveable { mutableStateOf(GolPhase.SETUP) }
     var team1Members by remember {
         mutableStateOf(players.filterIndexed { i, _ -> i % 2 == 0 }.map { it.id })
     }
     var team2Members by remember {
         mutableStateOf(players.filterIndexed { i, _ -> i % 2 == 1 }.map { it.id })
     }
-    var targetScore by remember { mutableIntStateOf(9) }
-    var team1Score by remember { mutableIntStateOf(0) }
-    var team2Score by remember { mutableIntStateOf(0) }
-    var hostTeam by remember { mutableIntStateOf(1) } // 1 or 2
-    var isShahGol by remember { mutableStateOf(false) }
-    var secretHandIndex by remember { mutableIntStateOf(0) }
+    var targetScore by rememberSaveable { mutableIntStateOf(9) }
+    var team1Score by rememberSaveable { mutableIntStateOf(0) }
+    var team2Score by rememberSaveable { mutableIntStateOf(0) }
+    var hostTeam by rememberSaveable { mutableIntStateOf(1) } // 1 or 2
+    var isShahGol by rememberSaveable { mutableStateOf(false) }
+    var secretHandIndex by rememberSaveable { mutableIntStateOf(0) }
     var revealedEmpty by remember { mutableStateOf<Set<Int>>(emptySet()) }
-    var guessAction by remember { mutableStateOf(GuessAction.EMPTY_CALL) }
-    var secondsLeft by remember { mutableIntStateOf(45) }
-    var isPaused by remember { mutableStateOf(false) }
-    var roundMessage by remember { mutableStateOf("") }
-    var lastRoundHostWon by remember { mutableStateOf(false) }
-    var savedToLeaderboard by remember { mutableStateOf(false) }
+    var guessAction by rememberSaveable { mutableStateOf(GuessAction.EMPTY_CALL) }
+    var secondsLeft by rememberSaveable { mutableIntStateOf(45) }
+    var isPaused by rememberSaveable { mutableStateOf(false) }
+    var roundMessage by rememberSaveable { mutableStateOf("") }
+    var lastRoundHostWon by rememberSaveable { mutableStateOf(false) }
+    var savedToLeaderboard by rememberSaveable { mutableStateOf(false) }
 
     val hostIds = if (hostTeam == 1) team1Members else team2Members
     val hostTeamName = if (hostTeam == 1) "تیم فیروزه" else "تیم زعفران"

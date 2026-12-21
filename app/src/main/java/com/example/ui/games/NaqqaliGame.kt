@@ -38,6 +38,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -90,15 +91,15 @@ fun NaqqaliGame(
     val palette = PatooghColors.current
     val accent = GameId.NAQQALI.accentColor
 
-    var roundSeed by remember { mutableIntStateOf(0) }
+    var roundSeed by rememberSaveable { mutableIntStateOf(0) }
     val opening = remember(roundSeed) { drawOpening() }
-    var playerIdx by remember(roundSeed) { mutableIntStateOf(0) }
+    var playerIdx by rememberSaveable(roundSeed) { mutableIntStateOf(0) }
     var words by remember(roundSeed) { mutableStateOf(drawThreeWords()) }
-    var rerollUsed by remember(roundSeed) { mutableStateOf(false) }
-    var lineDraft by remember(roundSeed) { mutableStateOf("") }
-    var secondsLeft by remember(roundSeed) { mutableIntStateOf(20) }
-    var timerRunning by remember(roundSeed) { mutableStateOf(false) }
-    var phase by remember(roundSeed) { mutableStateOf(NaqqaliPhase.TELLING) }
+    var rerollUsed by rememberSaveable(roundSeed) { mutableStateOf(false) }
+    var lineDraft by rememberSaveable(roundSeed) { mutableStateOf("") }
+    var secondsLeft by rememberSaveable(roundSeed) { mutableIntStateOf(20) }
+    var timerRunning by rememberSaveable(roundSeed) { mutableStateOf(false) }
+    var phase by rememberSaveable(roundSeed) { mutableStateOf(NaqqaliPhase.TELLING) }
     val storyLines = remember(roundSeed) { mutableStateListOf<StoryLine>() }
 
     LaunchedEffect(phase, timerRunning, secondsLeft) {

@@ -34,6 +34,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -82,8 +83,8 @@ fun EsmFamilGame(
     val palette = PatooghColors.current
     val accent = GameId.ESM_FAMIL.accentColor
 
-    var roundSeed by remember { mutableIntStateOf(0) }
-    var chosenDuration by remember { mutableIntStateOf(90) }
+    var roundSeed by rememberSaveable { mutableIntStateOf(0) }
+    var chosenDuration by rememberSaveable { mutableIntStateOf(90) }
     var letter by remember(roundSeed) { mutableStateOf(drawLetter()) }
     var categories by remember(roundSeed) {
         mutableStateOf(
@@ -92,8 +93,8 @@ fun EsmFamilGame(
             } ?: EsmFamilBank.drawSixMixedCategories()
         )
     }
-    var phase by remember(roundSeed) { mutableStateOf(EsmFamilPhase.READY) }
-    var seenCrazyCount by remember { mutableIntStateOf(freshCrazyCount) }
+    var phase by rememberSaveable(roundSeed) { mutableStateOf(EsmFamilPhase.READY) }
+    var seenCrazyCount by rememberSaveable { mutableIntStateOf(freshCrazyCount) }
 
     LaunchedEffect(freshCrazyCount) {
         if (freshCrazyCount > seenCrazyCount) {
@@ -105,11 +106,11 @@ fun EsmFamilGame(
             }
         }
     }
-    var secondsLeft by remember(roundSeed, chosenDuration) { mutableIntStateOf(chosenDuration) }
-    var stoppedByWhistle by remember(roundSeed) { mutableStateOf(false) }
+    var secondsLeft by rememberSaveable(roundSeed, chosenDuration) { mutableIntStateOf(chosenDuration) }
+    var stoppedByWhistle by rememberSaveable(roundSeed) { mutableStateOf(false) }
 
     // playerId -> (categoryIdx -> score: 0, 5, or 10)
-    var currentScoreIdx by remember(roundSeed) { mutableIntStateOf(0) }
+    var currentScoreIdx by rememberSaveable(roundSeed) { mutableIntStateOf(0) }
     val roundScores = remember(roundSeed) { mutableStateMapOf<String, Int>() }
     val catPoints = remember(roundSeed, currentScoreIdx) {
         mutableStateMapOf<Int, Int>().apply {

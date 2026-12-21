@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -76,6 +77,11 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun PatooghApp(vm: PatooghViewModel) {
     val state by vm.uiState.collectAsStateWithLifecycle()
+    val saveableStateHolder = rememberSaveableStateHolder()
+
+    BackHandler(enabled = state.screen !is AppScreen.Home) {
+        vm.navigateBack()
+    }
 
     PatooghTheme(mode = state.settings.themeMode, textScale = state.settings.textScale) {
         EslimiBackground {
@@ -95,6 +101,7 @@ private fun PatooghApp(vm: PatooghViewModel) {
                     },
                     label = "screen_transition",
                 ) { screen ->
+                    saveableStateHolder.SaveableStateProvider(key = screen.toString()) {
                     when (screen) {
                         is AppScreen.Home -> HomeScreen(
                             players = state.players,
@@ -197,7 +204,13 @@ private fun PatooghApp(vm: PatooghViewModel) {
                                         supportsGemini -> ({ vm.generateFreshCardFor(screen.gameId) })
                                         else -> null
                                     },
-                                    onStart = { vm.navigateTo(AppScreen.Playing(screen.gameId)) },
+                                    onStart = {
+                                        // A fresh start must not resurrect a previous round saved
+                                        // under the same destination key. Back navigation still
+                                        // retains the state until the player explicitly starts again.
+                                        saveableStateHolder.removeState(AppScreen.Playing(screen.gameId).toString())
+                                        vm.navigateTo(AppScreen.Playing(screen.gameId))
+                                    },
                                     onOpenPlayers = { vm.navigateTo(AppScreen.Players) },
                                 )
                             }
@@ -388,6 +401,7 @@ private fun PatooghApp(vm: PatooghViewModel) {
                                 onAddScore = vm::addScore,
                             )
                         }
+                    }
                     }
                 }
             }

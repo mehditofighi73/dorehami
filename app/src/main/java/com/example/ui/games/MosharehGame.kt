@@ -33,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -78,15 +79,15 @@ fun MosharehGame(
     val team2Players = players.filterIndexed { index, _ -> index % 2 == 1 }
 
     var starter by remember { mutableStateOf(MosharehBank.starterCouplets.random()) }
-    var currentLetter by remember { mutableStateOf(starter.second) }
-    var activeTeam by remember { mutableIntStateOf(1) } // 1 or 2
-    var team1Lives by remember { mutableIntStateOf(3) }
-    var team2Lives by remember { mutableIntStateOf(3) }
-    var team1Verses by remember { mutableIntStateOf(0) }
-    var team2Verses by remember { mutableIntStateOf(0) }
-    var secondsLeft by remember { mutableIntStateOf(20) }
-    var isRunning by remember { mutableStateOf(true) }
-    var showObjectionDialog by remember { mutableStateOf(false) }
+    var currentLetter by rememberSaveable { mutableStateOf(starter.second) }
+    var activeTeam by rememberSaveable { mutableIntStateOf(1) } // 1 or 2
+    var team1Lives by rememberSaveable { mutableIntStateOf(3) }
+    var team2Lives by rememberSaveable { mutableIntStateOf(3) }
+    var team1Verses by rememberSaveable { mutableIntStateOf(0) }
+    var team2Verses by rememberSaveable { mutableIntStateOf(0) }
+    var secondsLeft by rememberSaveable { mutableIntStateOf(20) }
+    var isRunning by rememberSaveable { mutableStateOf(true) }
+    var showObjectionDialog by rememberSaveable { mutableStateOf(false) }
     var winnerTeam by remember { mutableStateOf<Int?>(null) }
 
     fun loseHeart(team: Int) {

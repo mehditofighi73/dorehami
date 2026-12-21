@@ -33,6 +33,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -85,7 +86,7 @@ fun UninvitedGuestGame(
     val palette = PatooghColors.current
     val accent = GameId.UNINVITED_GUEST.accentColor
 
-    var roundSeed by remember { mutableIntStateOf(0) }
+    var roundSeed by rememberSaveable { mutableIntStateOf(0) }
     val location = remember(roundSeed) { drawLocation() }
     val guestIndex = remember(roundSeed, players.size) {
         players.indices.random()
@@ -96,16 +97,16 @@ fun UninvitedGuestGame(
         (others + location.name).shuffled()
     }
 
-    var phase by remember(roundSeed) { mutableStateOf(GuestPhase.REVEAL_ROLES) }
-    var currentRevealIdx by remember(roundSeed) { mutableIntStateOf(0) }
-    var secondsLeft by remember(roundSeed) { mutableIntStateOf(300) } // 5 minutes
-    var timerRunning by remember(roundSeed) { mutableStateOf(true) }
+    var phase by rememberSaveable(roundSeed) { mutableStateOf(GuestPhase.REVEAL_ROLES) }
+    var currentRevealIdx by rememberSaveable(roundSeed) { mutableIntStateOf(0) }
+    var secondsLeft by rememberSaveable(roundSeed) { mutableIntStateOf(300) } // 5 minutes
+    var timerRunning by rememberSaveable(roundSeed) { mutableStateOf(true) }
     var votedPlayerId by remember(roundSeed) { mutableStateOf<String?>(null) }
-    var guestCaught by remember(roundSeed) { mutableStateOf(false) }
-    var guestGuessedRight by remember(roundSeed) { mutableStateOf(false) }
+    var guestCaught by rememberSaveable(roundSeed) { mutableStateOf(false) }
+    var guestGuessedRight by rememberSaveable(roundSeed) { mutableStateOf(false) }
     var guestPickedPlace by remember(roundSeed) { mutableStateOf<String?>(null) }
     var loserId by remember(roundSeed) { mutableStateOf<String?>(null) }
-    var resultMessage by remember(roundSeed) { mutableStateOf("") }
+    var resultMessage by rememberSaveable(roundSeed) { mutableStateOf("") }
 
     LaunchedEffect(phase, timerRunning, secondsLeft) {
         if (phase == GuestPhase.DISCUSS_TIMER && timerRunning && secondsLeft > 0) {

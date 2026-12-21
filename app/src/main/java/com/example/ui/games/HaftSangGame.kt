@@ -49,6 +49,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -127,38 +128,38 @@ fun HaftSangGame(
     val palette = PatooghColors.current
     val accent = GameId.HAFT_SANG.accentColor
 
-    var phase by remember { mutableStateOf(HaftSangPhase.SETUP) }
-    var team1Name by remember { mutableStateOf("تیم فیروزه") }
-    var team2Name by remember { mutableStateOf("تیم زعفران") }
+    var phase by rememberSaveable { mutableStateOf(HaftSangPhase.SETUP) }
+    var team1Name by rememberSaveable { mutableStateOf("تیم فیروزه") }
+    var team2Name by rememberSaveable { mutableStateOf("تیم زعفران") }
     var team1Members by remember {
         mutableStateOf(players.filterIndexed { i, _ -> i % 2 == 0 }.map { it.id })
     }
     var team2Members by remember {
         mutableStateOf(players.filterIndexed { i, _ -> i % 2 == 1 }.map { it.id })
     }
-    var mode by remember { mutableStateOf(HaftSangMode.MIXED) }
-    var turnDurationSec by remember { mutableIntStateOf(60) }
-    var totalRounds by remember { mutableIntStateOf(2) } // rounds per team
-    var useTwist by remember { mutableStateOf(true) }
+    var mode by rememberSaveable { mutableStateOf(HaftSangMode.MIXED) }
+    var turnDurationSec by rememberSaveable { mutableIntStateOf(60) }
+    var totalRounds by rememberSaveable { mutableIntStateOf(2) } // rounds per team
+    var useTwist by rememberSaveable { mutableStateOf(true) }
 
     // Match state
-    var currentRound by remember { mutableIntStateOf(1) }
-    var activeTeam by remember { mutableIntStateOf(1) } // 1 or 2
-    var team1Score by remember { mutableIntStateOf(0) }
-    var team2Score by remember { mutableIntStateOf(0) }
-    var team1ActorIdx by remember { mutableIntStateOf(0) }
-    var team2ActorIdx by remember { mutableIntStateOf(0) }
+    var currentRound by rememberSaveable { mutableIntStateOf(1) }
+    var activeTeam by rememberSaveable { mutableIntStateOf(1) } // 1 or 2
+    var team1Score by rememberSaveable { mutableIntStateOf(0) }
+    var team2Score by rememberSaveable { mutableIntStateOf(0) }
+    var team1ActorIdx by rememberSaveable { mutableIntStateOf(0) }
+    var team2ActorIdx by rememberSaveable { mutableIntStateOf(0) }
     val actorHits = remember { mutableStateMapOf<String, Int>() }
-    var savedToLeaderboard by remember { mutableStateOf(false) }
+    var savedToLeaderboard by rememberSaveable { mutableStateOf(false) }
 
     // Turn state
-    var stonesDown by remember { mutableIntStateOf(0) } // 0..7
+    var stonesDown by rememberSaveable { mutableIntStateOf(0) } // 0..7
     var currentCard by remember { mutableStateOf(drawCard()) }
     var currentTwist by remember { mutableStateOf(drawTwist()) }
-    var secondsLeft by remember { mutableIntStateOf(turnDurationSec) }
-    var isPaused by remember { mutableStateOf(false) }
-    var passesLeft by remember { mutableIntStateOf(2) }
-    var seenFreshCount by remember { mutableIntStateOf(freshCardCount) }
+    var secondsLeft by rememberSaveable { mutableIntStateOf(turnDurationSec) }
+    var isPaused by rememberSaveable { mutableStateOf(false) }
+    var passesLeft by rememberSaveable { mutableIntStateOf(2) }
+    var seenFreshCount by rememberSaveable { mutableIntStateOf(freshCardCount) }
     val turnLog = remember { mutableStateListOf<PlayedStoneLog>() }
 
     // Keep fresh Gemini card immediately usable
