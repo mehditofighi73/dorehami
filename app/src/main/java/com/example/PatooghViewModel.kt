@@ -66,6 +66,8 @@ data class PatooghUiState(
     val naqqalLine: String = NaqqalComments.pickHomeGreeting(),
     val geminiStatus: GeminiStatus = GeminiStatus.Idle,
     val freshCardCount: Int = 0,
+    val freshHaftSangCount: Int = 0,
+    val freshTwentyQCount: Int = 0,
     val hafezAiStatus: GeminiStatus = GeminiStatus.Idle,
     val freshCrazyCategories: List<String>? = null,
     val freshCrazyCount: Int = 0,
@@ -358,7 +360,7 @@ class PatooghViewModel(application: Application) : AndroidViewModel(application)
                             _uiState.update {
                                 it.copy(
                                     geminiStatus = GeminiStatus.Success("کارت هفت‌سنگ تازه «${res.data.phrase}» اضافه شد!"),
-                                    freshCardCount = it.freshCardCount + 1,
+                                    freshHaftSangCount = it.freshHaftSangCount + 1,
                                 )
                             }
                         }
@@ -382,7 +384,7 @@ class PatooghViewModel(application: Application) : AndroidViewModel(application)
                             _uiState.update {
                                 it.copy(
                                     geminiStatus = GeminiStatus.Success("کارت بیست‌سؤالی تازه اضافه شد! (مخفی نگهش داشتیم تا لو نره 😉)"),
-                                    freshCardCount = it.freshCardCount + 1,
+                                    freshTwentyQCount = it.freshTwentyQCount + 1,
                                 )
                             }
                         }
