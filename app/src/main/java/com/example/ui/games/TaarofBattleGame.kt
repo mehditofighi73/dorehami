@@ -54,6 +54,7 @@ import com.example.core.toFa
 import com.example.data.GameId
 import com.example.data.Player
 import com.example.data.TaarofScenario
+import com.example.data.shouldReplaceCurrentCardAfterGeneration
 import com.example.ui.components.PatooghTopBar
 import com.example.ui.components.TaarofMeter
 import com.example.ui.theme.AppThemeMode
@@ -67,6 +68,7 @@ fun TaarofBattleGame(
     players: List<Player>,
     drawScenario: () -> TaarofScenario,
     geminiStatus: GeminiStatus,
+    freshCardCount: Int,
     onGenerateFreshCard: () -> Unit,
     sound: SoundEngine,
     themeMode: AppThemeMode,
@@ -82,8 +84,21 @@ fun TaarofBattleGame(
     val accent = GameId.TAAROF_BATTLE.accentColor
 
     var roundSeed by remember { mutableIntStateOf(0) }
-    val scenario = remember(roundSeed) { drawScenario() }
+    var scenario by remember(roundSeed) { mutableStateOf(drawScenario()) }
     var phase by remember(roundSeed) { mutableStateOf(TaarofPhase.SETUP) }
+    var seenFreshCount by remember { mutableIntStateOf(freshCardCount) }
+
+    LaunchedEffect(freshCardCount, phase) {
+        if (freshCardCount > seenFreshCount) {
+            val shouldReplace = shouldReplaceCurrentCardAfterGeneration(
+                generatedCardCount = freshCardCount,
+                lastSeenCardCount = seenFreshCount,
+                isWaitingForNextCard = phase == TaarofPhase.SETUP,
+            )
+            seenFreshCount = freshCardCount
+            if (shouldReplace) scenario = drawScenario()
+        }
+    }
 
     var p1Id by remember { mutableStateOf(players.getOrNull(0)?.id) }
     var p2Id by remember { mutableStateOf(players.getOrNull(1)?.id ?: players.getOrNull(0)?.id) }

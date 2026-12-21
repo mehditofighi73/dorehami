@@ -23,12 +23,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,15 +50,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.core.SoundEngine
 import com.example.core.getFunRankTitle
 import com.example.core.toFa
 import com.example.data.GameId
 import com.example.data.Player
+import com.example.data.selectRandomStarter
 import com.example.ui.components.AnimatedSamovar
 import com.example.ui.components.NaqqalBanner
 import com.example.ui.components.PatooghTopBar
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.PatooghColors
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
@@ -57,6 +71,7 @@ fun HomeScreen(
     soundEnabled: Boolean,
     vibrationEnabled: Boolean,
     naqqalLine: String,
+    sound: SoundEngine,
     onToggleTheme: () -> Unit,
     onToggleSound: () -> Unit,
     onToggleVibration: () -> Unit,
@@ -70,6 +85,31 @@ fun HomeScreen(
     val mainGames = GameId.entries.filter { !it.isAppendix }
     val appendix = GameId.HAFEZ_FAL
     val leader = players.maxByOrNull { it.score }
+    val scope = rememberCoroutineScope()
+    var showStarterPicker by remember { mutableStateOf(false) }
+    var isRollingStarter by remember { mutableStateOf(false) }
+    var highlightedPlayer by remember { mutableStateOf<Player?>(null) }
+    var finalStarter by remember { mutableStateOf<Player?>(null) }
+
+    fun startStarterRoll() {
+        if (players.isEmpty() || isRollingStarter) return
+        showStarterPicker = true
+        finalStarter = null
+        highlightedPlayer = players.first()
+        isRollingStarter = true
+        scope.launch {
+            repeat(14) { step ->
+                highlightedPlayer = selectRandomStarter(players)
+                sound.playTick()
+                delay(55L + step * 16L)
+            }
+            val chosen = selectRandomStarter(players)
+            highlightedPlayer = chosen
+            finalStarter = chosen
+            isRollingStarter = false
+            if (chosen != null) sound.playApplause()
+        }
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         PatooghTopBar(
@@ -184,6 +224,39 @@ fun HomeScreen(
             // Naqqal Storyteller Commentary
             item {
                 NaqqalBanner(text = naqqalLine)
+            }
+
+            if (players.isNotEmpty()) {
+                item {
+                    Surface(
+                        onClick = { startStarterRoll() },
+                        shape = RoundedCornerShape(18.dp),
+                        color = palette.primary.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.55f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("home_random_starter_button"),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Shuffle,
+                                contentDescription = "قرعه‌کشی شروع‌کننده",
+                                tint = palette.primaryLight,
+                                modifier = Modifier.size(21.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = if (isRollingStarter) "در حال قرعه‌کشی..." else "قرعه‌کشی: کی شروع کنه / چای بریزه؟ 🫖",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = palette.primaryLight,
+                            )
+                        }
+                    }
+                }
             }
 
             // Quick Actions: Players Roster & Penalty Wheel
@@ -454,6 +527,60 @@ fun HomeScreen(
             }
 
             item { Spacer(Modifier.height(22.dp)) }
+        }
+
+        if (showStarterPicker) {
+            val displayed = finalStarter ?: highlightedPlayer
+            AlertDialog(
+                onDismissRequest = { if (!isRollingStarter) showStarterPicker = false },
+                containerColor = palette.surfaceElevated,
+                title = {
+                    Text(
+                        text = if (isRollingStarter) "در حال قرعه‌کشی..." else "قرعه به نامش افتاد!",
+                        color = palette.primaryLight,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                },
+                text = {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(displayed?.avatar ?: "🫖", fontSize = 54.sp)
+                        Text(
+                            text = displayed?.name.orEmpty(),
+                            style = MaterialTheme.typography.displayMedium,
+                            color = palette.textPrimary,
+                        )
+                        if (!isRollingStarter && finalStarter != null) {
+                            Text(
+                                text = "نوبت شروع بازی و ریختنِ چای با ${finalStarter!!.name} است!",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = palette.secondaryLight,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = { startStarterRoll() },
+                        enabled = !isRollingStarter && players.isNotEmpty(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = palette.primary,
+                            contentColor = palette.backgroundDeep,
+                        ),
+                    ) { Text("دوباره قرعه بکش") }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { showStarterPicker = false },
+                        enabled = !isRollingStarter,
+                    ) { Text("باشه!", color = palette.textPrimary) }
+                },
+            )
         }
     }
 }

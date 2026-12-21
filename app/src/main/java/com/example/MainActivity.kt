@@ -97,6 +97,7 @@ private fun PatooghApp(vm: PatooghViewModel) {
                             soundEnabled = state.settings.soundEnabled,
                             vibrationEnabled = state.settings.vibrationEnabled,
                             naqqalLine = state.naqqalLine,
+                            sound = vm.sound,
                             onToggleTheme = vm::toggleTheme,
                             onToggleSound = vm::toggleSound,
                             onToggleVibration = vm::toggleVibration,
@@ -194,6 +195,7 @@ private fun PatooghApp(vm: PatooghViewModel) {
                                 players = state.players,
                                 drawScenario = vm::getRandomTaarof,
                                 geminiStatus = state.geminiStatus,
+                                freshCardCount = state.freshCardCount,
                                 onGenerateFreshCard = { vm.generateFreshCardFor(GameId.TAAROF_BATTLE) },
                                 sound = vm.sound,
                                 themeMode = state.settings.themeMode,
@@ -214,6 +216,7 @@ private fun PatooghApp(vm: PatooghViewModel) {
                                 onToggleTheme = vm::toggleTheme,
                                 onToggleSound = vm::toggleSound,
                                 onAddScores = vm::addScores,
+                                onOpenPenaltyWheel = { vm.navigateTo(AppScreen.PenaltyWheel()) },
                             )
 
                             GameId.ESM_FAMIL -> EsmFamilGame(
@@ -232,6 +235,7 @@ private fun PatooghApp(vm: PatooghViewModel) {
                                 players = state.players,
                                 drawProverb = vm::getRandomProverb,
                                 geminiStatus = state.geminiStatus,
+                                freshCardCount = state.freshCardCount,
                                 onGenerateFreshCard = { vm.generateFreshCardFor(GameId.PANTOMIME) },
                                 sound = vm.sound,
                                 themeMode = state.settings.themeMode,
@@ -240,6 +244,7 @@ private fun PatooghApp(vm: PatooghViewModel) {
                                 onToggleTheme = vm::toggleTheme,
                                 onToggleSound = vm::toggleSound,
                                 onAddScores = vm::addScores,
+                                onOpenPenaltyWheel = { vm.navigateTo(AppScreen.PenaltyWheel()) },
                             )
 
                             GameId.NAQQALI -> NaqqaliGame(
