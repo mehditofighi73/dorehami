@@ -21,7 +21,7 @@ internal object GeminiFailureClassifier {
     fun classify(error: Throwable): GeminiFailureDiagnostic {
         val chain = generateSequence(error) { it.cause }.take(8).toList()
         val details = chain.joinToString(" ") {
-            "\${it.javaClass.simpleName} \${it.message.orEmpty()}"
+            "${it.javaClass.simpleName} ${it.message.orEmpty()}"
         }.lowercase()
         val status = httpStatusRegex.find(details)?.groupValues?.getOrNull(1)
         val names = chain.map { it.javaClass.simpleName.ifBlank { "Throwable" } }.distinct()
@@ -74,7 +74,7 @@ internal object GeminiFailureClassifier {
         return GeminiFailureDiagnostic(
             kind = kind,
             messageFa = message,
-            safeLog = "category=\${kind.name} httpStatus=\${status ?: "none"} exceptionChain=\${names.joinToString("->")}",
+            safeLog = "category=${kind.name} httpStatus=${status ?: "none"} exceptionChain=${names.joinToString("->")}",
         )
     }
 }
