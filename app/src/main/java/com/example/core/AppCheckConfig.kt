@@ -46,17 +46,24 @@ fun configureAppCheck(context: Context, intent: Intent?) {
             )
             Log.d(TAG, "DebugAppCheckProviderFactory installed.")
         } else {
-            val resId = context.resources.getIdentifier(
-                RECAPTCHA_SITE_KEY_RES,
-                "string",
-                context.packageName
-            )
-            check(resId != 0) {
-                "recaptcha_site_key resource not found. Check firebase_applet_config.xml."
-            }
-            val siteKey = context.getString(resId)
-            check(siteKey.isNotBlank()) {
-                "recaptcha_site_key resource is blank. Check firebase_applet_config.xml."
+            val overrideSiteKey = BuildConfig.RECAPTCHA_SITE_KEY.trim()
+            val siteKey = if (overrideSiteKey.isNotEmpty()) {
+                Log.i(TAG, "Using optional BuildConfig reCAPTCHA site-key override.")
+                overrideSiteKey
+            } else {
+                val resId = context.resources.getIdentifier(
+                    RECAPTCHA_SITE_KEY_RES,
+                    "string",
+                    context.packageName
+                )
+                check(resId != 0) {
+                    "recaptcha_site_key resource not found. Check firebase_applet_config.xml."
+                }
+                context.getString(resId).trim().also {
+                    check(it.isNotEmpty()) {
+                        "recaptcha_site_key resource is blank. Check firebase_applet_config.xml."
+                    }
+                }
             }
 
             FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
