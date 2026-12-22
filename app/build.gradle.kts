@@ -19,6 +19,15 @@ android {
     versionCode = 4
     versionName = "1.2.0"
 
+    val recaptchaOverride = (
+      System.getenv("RECAPTCHA_SITE_KEY")?.trim()?.takeIf { it.isNotEmpty() }
+        ?: (project.findProperty("RECAPTCHA_SITE_KEY") as? String)?.trim()?.takeIf { it.isNotEmpty() }
+      )
+      .orEmpty()
+      .replace("\\", "\\\\")
+      .replace("\"", "\\\"")
+    buildConfigField("String", "RECAPTCHA_SITE_KEY", "\"$recaptchaOverride\"")
+
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
@@ -81,7 +90,7 @@ secrets {
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
 
 // Some unused dependencies are commented out below instead of being removed.
-// This makes it easy to add them back in the future if needed.
+// This makes it easy to add them back in in the future if needed.
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
@@ -122,9 +131,8 @@ dependencies {
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   // implementation(libs.logging.interceptor)
-  // implementation(libs.moshi.kotlin)
   // implementation(libs.okhttp)
-  // implementation(libs.play.services.location)
+  // implementation(libs.moshi.kotlin)
   // implementation(libs.retrofit)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)

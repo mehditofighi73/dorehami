@@ -22,6 +22,12 @@ private const val TAG = "GeminiCardGen"
 private const val PRIMARY_TIMEOUT_MS = 25_000L
 private const val FALLBACK_TIMEOUT_MS = 35_000L
 
+private fun logAndExplainFailure(operation: String, error: Exception): String {
+    val diagnostic = GeminiFailureClassifier.classify(error)
+    Log.e(TAG, "operation=$operation ${diagnostic.safeLog}")
+    return diagnostic.messageFa
+}
+
 private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
 private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
 private val TRANSIENT_SERVER_ERROR_PHRASES = listOf(
@@ -80,12 +86,12 @@ class GeminiCardGenerator {
             return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
         } catch (e: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
-            Log.w(TAG, "Primary model timed out; failing over to flash-lite", e)
+            Log.w(TAG, "Primary model timed out; failing over to flash-lite.")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             if (!isTransientFailure(e)) throw e
-            Log.w(TAG, "Primary model transient failure; failing over to flash-lite", e)
+            Log.w(TAG, "Primary model transient failure; failing over to flash-lite: ${GeminiFailureClassifier.classify(e).safeLog}")
         }
         return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
     }
@@ -187,8 +193,7 @@ class GeminiCardGenerator {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Failed generating taarof card", e)
-            AiCardResult.Error("اتصال به Gemini برقرار نشد؛ از بانک کارت‌های داخلی استفاده کنید.")
+            AiCardResult.Error(logAndExplainFailure("Taarof card", e))
         }
     }
 
@@ -220,8 +225,7 @@ class GeminiCardGenerator {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Failed generating proverb card", e)
-            AiCardResult.Error("سرویس Gemini در دسترس نیست؛ بازی آفلاین فعال است.")
+            AiCardResult.Error(logAndExplainFailure("Proverb card", e))
         }
     }
 
@@ -253,8 +257,7 @@ class GeminiCardGenerator {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Failed generating location card", e)
-            AiCardResult.Error("اتصال به Gemini برقرار نشد؛ بانک آفلاین فعال است.")
+            AiCardResult.Error(logAndExplainFailure("Location card", e))
         }
     }
 
@@ -330,8 +333,7 @@ class GeminiCardGenerator {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Failed generating Hafez interpretation", e)
-            AiCardResult.Error("اتصال به Gemini برقرار نشد؛ تعبیر خنده‌دار را جمع بگوید!")
+            AiCardResult.Error(logAndExplainFailure("Hafez interpretation", e))
         }
     }
 
@@ -361,8 +363,7 @@ class GeminiCardGenerator {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Failed generating crazy categories", e)
-            AiCardResult.Error("سرویس Gemini در دسترس نیست؛ بازی آفلاین آماده است.")
+            AiCardResult.Error(logAndExplainFailure("Crazy categories", e))
         }
     }
 
@@ -423,8 +424,7 @@ class GeminiCardGenerator {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Failed generating HaftSang card", e)
-            AiCardResult.Error("اتصال به Gemini برقرار نشد؛ از بانک کارت‌های داخلی استفاده کنید.")
+            AiCardResult.Error(logAndExplainFailure("HaftSang card", e))
         }
     }
 
@@ -483,8 +483,7 @@ class GeminiCardGenerator {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Failed generating 20Q card", e)
-            AiCardResult.Error("اتصال به Gemini برقرار نشد؛ بازی آفلاین آماده است.")
+            AiCardResult.Error(logAndExplainFailure("20Q card", e))
         }
     }
 }
