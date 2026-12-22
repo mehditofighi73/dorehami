@@ -64,20 +64,20 @@ jobs:
           from pathlib import Path
 
           gradle = Path("app/build.gradle.kts").read_text()
-          app_id = re.search(r'applicationId\\s*=\\s*"([^"]+)"', gradle)
-          version_code = re.search(r'versionCode\\s*=\\s*(\\d+)', gradle)
-          version_name = re.search(r'versionName\\s*=\\s*"([^"]+)"', gradle)
+          app_id = re.search(r'applicationId\s*=\s*"([^"]+)"', gradle)
+          version_code = re.search(r'versionCode\s*=\s*(\d+)', gradle)
+          version_name = re.search(r'versionName\s*=\s*"([^"]+)"', gradle)
 
           if not app_id or app_id.group(1) != "com.aistudio.patoogh.kzxqmp":
               raise SystemExit("Unexpected Android applicationId.")
           if not version_code or int(version_code.group(1)) < 1:
               raise SystemExit("Invalid Android versionCode.")
-          if not version_name or not re.fullmatch(r"[0-9]+\\.[0-9]+\\.[0-9]+", version_name.group(1)):
+          if not version_name or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version_name.group(1)):
               raise SystemExit("versionName must use MAJOR.MINOR.PATCH format.")
 
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              output.write(f"version_code={version_code.group(1)}\\n")
-              output.write(f"version_name={version_name.group(1)}\\n")
+              output.write(f"version_code={version_code.group(1)}\n")
+              output.write(f"version_name={version_name.group(1)}\n")
           print(f"Source identity verified: Patogh 2 {version_name.group(1)} (code {version_code.group(1)}).")
           PY
 
@@ -151,7 +151,7 @@ jobs:
             exit 1
           fi
           APK_HASH="$(sha256sum "$APK" | awk '{print $1}')"
-          printf '%s  patogh2-v%s.apk\\n' "$APK_HASH" "$VERSION_NAME" > "$APK.sha256"
+          printf '%s  patogh2-v%s.apk\n' "$APK_HASH" "$VERSION_NAME" > "$APK.sha256"
           echo "Permanent signing certificate verified and APK checksum generated."
 
       - name: Upload signed Patogh 2 APK
