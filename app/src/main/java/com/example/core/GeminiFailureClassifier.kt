@@ -7,7 +7,7 @@ import java.net.UnknownHostException
 import java.util.concurrent.TimeoutException
 
 internal enum class GeminiFailureKind {
-    APP_CHECK, AUTHENTICATION, QUOTA, NETWORK, TIMEOUT, SERVER, INVALID_REQUEST, INVALID_RESPONSE, UNKNOWN
+    APP_CHECK, AUTHENTICATION, QUOTA, NETWORK, TIMEOUT, SERVER, SAFETY_BLOCKED, OUTPUT_LIMIT, INVALID_REQUEST, INVALID_RESPONSE, UNKNOWN
 }
 
 internal data class GeminiFailureDiagnostic(
@@ -30,6 +30,12 @@ internal object GeminiFailureClassifier {
         val kind = when {
             listOf("app check", "appcheck", "attestation", "recaptcha", "integrity token").any { it in details } ->
                 GeminiFailureKind.APP_CHECK
+            chain.any { it.javaClass.simpleName == "PromptBlockedException" } ||
+                listOf("promptblockedexception", "prompt blocked", "safety filter", "blocked by safety").any { it in details } ->
+                GeminiFailureKind.SAFETY_BLOCKED
+            chain.any { it.javaClass.simpleName == "ResponseStoppedException" } ||
+                listOf("responsestoppedexception", "max_tokens", "maxoutputtokens", "max output tokens", "token limit").any { it in details } ->
+                GeminiFailureKind.OUTPUT_LIMIT
             status == "401" || status == "403" ||
                 listOf("unauthenticated", "permission_denied", "invalid api key", "api_key_invalid", "not authorized").any { it in details } ->
                 GeminiFailureKind.AUTHENTICATION
@@ -65,6 +71,10 @@ internal object GeminiFailureClassifier {
                 "پاسخ Gemini دیر رسید و زمان انتظار تمام شد؛ دوباره تلاش کنید."
             GeminiFailureKind.SERVER ->
                 "سرویس Gemini موقتاً پاسخ‌گو نیست؛ کمی بعد دوباره تلاش کنید."
+            GeminiFailureKind.SAFETY_BLOCKED ->
+                "درخواست توسط فیلتر ایمنی Gemini متوقف شد؛ متن درخواست را ساده‌تر یا متفاوت کنید."
+            GeminiFailureKind.OUTPUT_LIMIT ->
+                "پاسخ Gemini به سقف خروجی رسید و کامل نشد؛ دوباره تلاش کنید یا درخواست کوتاه‌تری بسازید."
             GeminiFailureKind.INVALID_REQUEST ->
                 "درخواست ارسالی به Gemini نامعتبر است؛ تنظیمات مدل و قالب پاسخ باید بررسی شود."
             GeminiFailureKind.INVALID_RESPONSE ->
