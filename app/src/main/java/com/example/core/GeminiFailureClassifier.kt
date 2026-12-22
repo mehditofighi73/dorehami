@@ -19,7 +19,7 @@ internal data class GeminiFailureDiagnostic(
 internal object GeminiFailureClassifier {
     private val httpStatusRegex = Regex("""\b(400|401|403|408|429|500|502|503|504)\b""")
 
-    fun classify(error: Throwable): GeminiFailureDiagnostic {
+    fun classify(error: Throwable, appCheckSource: String = appCheckSourceLabel): GeminiFailureDiagnostic {
         val chain = generateSequence(error) { it.cause }.take(8).toList()
         val details = chain.joinToString(" ") {
             "${it.javaClass.simpleName} ${it.message.orEmpty()}"
@@ -60,9 +60,9 @@ internal object GeminiFailureClassifier {
 
         val message = when (kind) {
             GeminiFailureKind.APP_CHECK ->
-                "Firebase درخواست را از نظر App Check تأیید نکرد. تنظیمات App Check و کلید reCAPTCHA در Firebase را بررسی کنید."
+                "Firebase درخواست را از نظر App Check تأیید نکرد. تنظیمات App Check و کلید reCAPTCHA را بررسی کنید. [منبع کلید: $appCheckSource]"
             GeminiFailureKind.AUTHENTICATION ->
-                "احراز هویت Firebase یا مجوز API رد شد (401/403). تنظیمات پروژه و کلید API را بررسی کنید."
+                "احراز هویت Firebase یا مجوز API رد شد (401/403). تنظیمات پروژه و کلید API را بررسی کنید. [منبع کلید: $appCheckSource]"
             GeminiFailureKind.QUOTA ->
                 "سهمیه یا محدودیت درخواست Gemini تمام شده؛ کمی بعد دوباره امتحان کنید."
             GeminiFailureKind.NETWORK ->
