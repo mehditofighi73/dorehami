@@ -34,6 +34,30 @@ class GeminiFailureClassifierTest {
     }
 
     @Test
+    fun safetyBlockedPromptsAreIdentified() {
+        val result = GeminiFailureClassifier.classify(
+            IllegalStateException("PromptBlockedException: safety filter")
+        )
+        assertEquals(GeminiFailureKind.SAFETY_BLOCKED, result.kind)
+    }
+
+    @Test
+    fun stoppedResponsesDueToTokenLimitAreIdentified() {
+        val result = GeminiFailureClassifier.classify(
+            IllegalStateException("ResponseStoppedException: MAX_TOKENS")
+        )
+        assertEquals(GeminiFailureKind.OUTPUT_LIMIT, result.kind)
+    }
+
+    @Test
+    fun genericForbiddenResponseIsNotMisclassifiedAsAppCheck() {
+        val result = GeminiFailureClassifier.classify(
+            IllegalStateException("Permission denied with HTTP 403")
+        )
+        assertEquals(GeminiFailureKind.AUTHENTICATION, result.kind)
+    }
+
+    @Test
     fun safeLogDoesNotIncludeExceptionMessage() {
         val result = GeminiFailureClassifier.classify(IllegalStateException("API_KEY=do-not-log-this"))
         assertEquals(false, result.safeLog.contains("do-not-log-this"))
