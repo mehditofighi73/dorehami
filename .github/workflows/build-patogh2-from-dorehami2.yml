@@ -122,7 +122,7 @@ jobs:
           test -s "$APK"
           APKSIGNER="$ANDROID_HOME/build-tools/37.0.0/apksigner"
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/apksigner.txt"
-          ACTUAL="$(awk -F': ' '/certificate SHA-256 digest:/ { print tolower($2); exit }' "$RUNNER_TEMP/apksigner.txt" | tr -d ':[:space:]')"
+          ACTUAL="$(awk -F': ' '/certificate SHA-256 digest:/ { print tolower($2); exit }' "$RUNNER_TEMP/apksigner.txt" | tr -d ':' | tr -d '[:space:]')"
           EXPECTED="46ac95d0de65c8c45ba46c3fc580a4885ebe9a4057e94b86366026c7b065eff7"
           if [ "$ACTUAL" != "$EXPECTED" ]; then
             echo "::error::Release certificate does not match the permanent Patogh signing identity."
