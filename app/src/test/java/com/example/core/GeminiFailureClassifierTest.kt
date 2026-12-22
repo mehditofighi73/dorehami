@@ -58,6 +58,15 @@ class GeminiFailureClassifierTest {
     }
 
     @Test
+    fun appCheckFailureMessageIncludesActiveKeySource() {
+        val result = GeminiFailureClassifier.classify(
+            IllegalStateException("App Check token rejected with HTTP 403"),
+            appCheckSource = "BuildConfig.RECAPTCHA_SITE_KEY (...ABC123)"
+        )
+        org.junit.Assert.assertTrue(result.messageFa.contains("BuildConfig.RECAPTCHA_SITE_KEY (...ABC123)"))
+    }
+
+    @Test
     fun safeLogDoesNotIncludeExceptionMessage() {
         val result = GeminiFailureClassifier.classify(IllegalStateException("API_KEY=do-not-log-this"))
         assertEquals(false, result.safeLog.contains("do-not-log-this"))
