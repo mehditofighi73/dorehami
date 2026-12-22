@@ -1,0 +1,142 @@
+name: Build signed Patogh 2 from dorehami2 source
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Branch or commit in mehditofighi73/dorehami2
+        required: true
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: patogh2-signed-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Test and sign Patogh 2 with the permanent key
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Patogh 2 source
+        uses: actions/checkout@v4
+        with:
+          repository: mehditofighi73/dorehami2
+          ref: ${{ inputs.source_ref }}
+          path: source
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK 37
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android 37 platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+          test -d "$ANDROID_HOME/platforms/android-37.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify source identity and version
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -F 'applicationId = "com.aistudio.patoogh.kzxqmp"' app/build.gradle.kts
+          grep -F 'versionCode = 5' app/build.gradle.kts
+          grep -F 'versionName = "2.0.0"' app/build.gradle.kts
+
+      - name: Restore Firebase configuration from original project secret
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$GOOGLE_SERVICES_JSON_BASE64" || { echo "::error::Missing original Firebase configuration secret."; exit 1; }
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("app/google-services.json").read_text())
+          expected = "com.aistudio.patoogh.kzxqmp"
+          clients = config.get("client", [])
+          if not any(
+              c.get("client_info", {}).get("android_client_info", {}).get("package_name") == expected
+              for c in clients
+          ):
+              raise SystemExit("Firebase config package does not match Patogh 2.")
+          print("Firebase package identity verified.")
+          PY
+
+      - name: Restore permanent Android signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD_SECRET: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD_SECRET: ${{ secrets.KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::Missing original release keystore."; exit 1; }
+          test -n "$STORE_PASSWORD_SECRET" || { echo "::error::Missing original keystore password."; exit 1; }
+          test -n "$KEY_PASSWORD_SECRET" || { echo "::error::Missing original key password."; exit 1; }
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/patogh2-permanent.jks"
+          chmod 600 "$RUNNER_TEMP/patogh2-permanent.jks"
+          keytool -list -keystore "$RUNNER_TEMP/patogh2-permanent.jks" -storepass "$STORE_PASSWORD_SECRET" -alias upload >/dev/null
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/patogh2-permanent.jks" >> "$GITHUB_ENV"
+          echo "STORE_PASSWORD=$STORE_PASSWORD_SECRET" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$KEY_PASSWORD_SECRET" >> "$GITHUB_ENV"
+          echo "Permanent keystore loaded and alias verified."
+
+      - name: Run unit tests and build signed release APK
+        working-directory: source
+        env:
+          RECAPTCHA_SITE_KEY: ${{ secrets.RECAPTCHA_SITE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --no-configuration-cache clean testDebugUnitTest assembleRelease
+
+      - name: Verify permanent certificate and APK integrity
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/apksigner.txt"
+          ACTUAL="$(awk -F': ' '/certificate SHA-256 digest:/ { print tolower($2); exit }' "$RUNNER_TEMP/apksigner.txt" | tr -d ':[:space:]')"
+          EXPECTED="46ac95d0de65c8c45ba46c3fc580a4885ebe9a4057e94b86366026c7b065eff7"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::Release certificate does not match the permanent Patogh signing identity."
+            exit 1
+          fi
+          sha256sum "$APK" > "$APK.sha256"
+          echo "Permanent signing certificate verified."
+
+      - name: Upload signed Patogh 2 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: patogh2-v2.0.0-permanent-signed-apk
+          path: |
+            source/app/build/outputs/apk/release/app-release.apk
+            source/app/build/outputs/apk/release/app-release.apk.sha256
+          if-no-files-found: error
+          retention-days: 7
