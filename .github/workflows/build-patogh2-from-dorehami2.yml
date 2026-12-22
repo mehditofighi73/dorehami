@@ -52,14 +52,34 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Verify source identity and version
+      - name: Verify source identity and read version
+        id: source
         working-directory: source
         shell: bash
         run: |
           set -euo pipefail
-          grep -F 'applicationId = "com.aistudio.patoogh.kzxqmp"' app/build.gradle.kts
-          grep -F 'versionCode = 5' app/build.gradle.kts
-          grep -F 'versionName = "2.0.0"' app/build.gradle.kts
+          python - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          gradle = Path("app/build.gradle.kts").read_text()
+          app_id = re.search(r'applicationId\\s*=\\s*"([^"]+)"', gradle)
+          version_code = re.search(r'versionCode\\s*=\\s*(\\d+)', gradle)
+          version_name = re.search(r'versionName\\s*=\\s*"([^"]+)"', gradle)
+
+          if not app_id or app_id.group(1) != "com.aistudio.patoogh.kzxqmp":
+              raise SystemExit("Unexpected Android applicationId.")
+          if not version_code or int(version_code.group(1)) < 1:
+              raise SystemExit("Invalid Android versionCode.")
+          if not version_name or not re.fullmatch(r"[0-9]+\\.[0-9]+\\.[0-9]+", version_name.group(1)):
+              raise SystemExit("versionName must use MAJOR.MINOR.PATCH format.")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"version_code={version_code.group(1)}\\n")
+              output.write(f"version_name={version_name.group(1)}\\n")
+          print(f"Source identity verified: Patogh 2 {version_name.group(1)} (code {version_code.group(1)}).")
+          PY
 
       - name: Restore Firebase configuration from original project secret
         env:
@@ -115,6 +135,8 @@ jobs:
 
       - name: Verify permanent certificate and APK integrity
         working-directory: source
+        env:
+          VERSION_NAME: ${{ steps.source.outputs.version_name }}
         shell: bash
         run: |
           set -euo pipefail
@@ -128,13 +150,14 @@ jobs:
             echo "::error::Release certificate does not match the permanent Patogh signing identity."
             exit 1
           fi
-          sha256sum "$APK" > "$APK.sha256"
-          echo "Permanent signing certificate verified."
+          APK_HASH="$(sha256sum "$APK" | awk '{print $1}')"
+          printf '%s  patogh2-v%s.apk\\n' "$APK_HASH" "$VERSION_NAME" > "$APK.sha256"
+          echo "Permanent signing certificate verified and APK checksum generated."
 
       - name: Upload signed Patogh 2 APK
         uses: actions/upload-artifact@v4
         with:
-          name: patogh2-v2.0.0-permanent-signed-apk
+          name: patogh2-v${{ steps.source.outputs.version_name }}-permanent-signed-apk
           path: |
             source/app/build/outputs/apk/release/app-release.apk
             source/app/build/outputs/apk/release/app-release.apk.sha256
